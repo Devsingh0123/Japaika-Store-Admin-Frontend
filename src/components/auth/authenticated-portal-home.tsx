@@ -120,6 +120,14 @@ const ACCESS_DIRECTORY: readonly {
     href: "/users",
   },
   {
+    id: "legal",
+    key: "legal",
+    label: "Legal & Policy Pages",
+    description:
+      "Author, format, preview, reorder, and publish storefront legal and compliance documents.",
+    href: "/legal-pages",
+  },
+  {
     id: "admin_accounts",
     key: "admin_accounts",
     label: "Admin Management & Permissions",

@@ -3,6 +3,7 @@ import {
   GalleryHorizontalEnd,
   LayoutGrid,
   Package,
+  Scale,
   ShieldCheck,
   ShoppingBag,
   TicketPercent,
@@ -98,6 +99,12 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     id: "governance",
     label: "Governance",
     items: [
+      {
+        label: "Legal Pages",
+        href: "/legal-pages",
+        icon: Scale,
+        anyPermissions: MODULE_ACCESS_RULES.legal.anyPermissions,
+      },
       {
         label: "Admin Management",
         href: "/admins",
@@ -196,6 +203,29 @@ export function getBreadcrumbsForPath(pathname: string): BreadcrumbSegment[] {
       { label: "Operations" },
       { label: "Users", href: "/users" },
       { label: "User details" },
+    ];
+  }
+
+  if (pathname === "/legal-pages") {
+    return [
+      { label: "Governance" },
+      { label: "Legal Pages", href: "/legal-pages" },
+    ];
+  }
+
+  if (pathname === "/legal-pages/new") {
+    return [
+      { label: "Governance" },
+      { label: "Legal Pages", href: "/legal-pages" },
+      { label: "New legal page" },
+    ];
+  }
+
+  if (pathname.startsWith("/legal-pages/")) {
+    return [
+      { label: "Governance" },
+      { label: "Legal Pages", href: "/legal-pages" },
+      { label: "Edit legal page" },
     ];
   }
 

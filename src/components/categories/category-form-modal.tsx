@@ -38,6 +38,7 @@ import {
   type CategoryFormValues,
 } from "@/lib/categories/schemas";
 import { applyApiValidationErrors, zodResolver } from "@/lib/forms/zod";
+import { slugifyText } from "@/lib/format";
 import { UPLOAD_SPECS } from "@/lib/media/upload-specs";
 import type { Category } from "@/types/category";
 
@@ -46,14 +47,6 @@ interface CategoryFormModalProps {
   onOpenChange: (open: boolean) => void;
   category: Category | null;
   defaultParentId?: string | null;
-}
-
-function slugifyPreview(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 }
 
 function getDefaultValues(
@@ -242,7 +235,7 @@ function CategoryFormBody({
     (!removeExistingImage ? category?.imageUrl ?? null : null);
 
   const computedSlugPreview =
-    slugValue.trim() || slugifyPreview(nameValue) || "category-slug";
+    slugValue.trim() || slugifyText(nameValue) || "category-slug";
 
   return (
     <>

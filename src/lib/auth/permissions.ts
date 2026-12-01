@@ -279,6 +279,47 @@ export const DEFAULT_PERMISSION_MODULES: readonly PermissionModuleGroup[] = [
       },
     ],
   },
+  {
+    module: "legal",
+    moduleLabel: "Legal Pages",
+    permissions: [
+      {
+        key: "legal:read",
+        label: "View Legal Pages",
+        description:
+          "View legal pages directory, summary counts, and page content.",
+        requires: [],
+      },
+      {
+        key: "legal:create",
+        label: "Create Legal Pages",
+        description:
+          "Create new draft legal pages with custom titles, slugs, and rich-text content.",
+        requires: ["legal:read"],
+      },
+      {
+        key: "legal:update",
+        label: "Edit Legal Pages",
+        description:
+          "Edit legal page title, slug, content, display order, and SEO metadata.",
+        requires: ["legal:read"],
+      },
+      {
+        key: "legal:publish",
+        label: "Publish & Unpublish Legal Pages",
+        description:
+          "Publish draft legal pages to live status or revert published pages back to draft.",
+        requires: ["legal:read"],
+      },
+      {
+        key: "legal:delete",
+        label: "Delete Legal Pages",
+        description:
+          "Soft-delete legal pages and free their slug for future reuse.",
+        requires: ["legal:read"],
+      },
+    ],
+  },
 ] as const;
 
 export const PERMISSION_PRESETS: readonly {
@@ -298,6 +339,7 @@ export const PERMISSION_PRESETS: readonly {
       "orders:read",
       "orders:invoice:read",
       "users:read",
+      "legal:read",
     ],
   },
   {
@@ -351,6 +393,17 @@ export const PERMISSION_PRESETS: readonly {
       "users:block",
       "orders:read",
       "orders:invoice:read",
+    ],
+  },
+  {
+    id: "legal_content",
+    label: "Content & Legal Pages",
+    keys: [
+      "legal:read",
+      "legal:create",
+      "legal:update",
+      "legal:publish",
+      "legal:delete",
     ],
   },
 ];

@@ -140,3 +140,11 @@ export function toUtcDateBoundaryIso(
     ? `${dateStr}T00:00:00.000Z`
     : `${dateStr}T23:59:59.999Z`;
 }
+
+export function slugifyText(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
