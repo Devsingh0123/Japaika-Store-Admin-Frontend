@@ -21,7 +21,8 @@ import type { Coupon } from "@/types/coupon";
 
 interface CouponActionsMenuProps {
   coupon: Coupon;
-  canWrite: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
   onView: (coupon: Coupon) => void;
   onEdit: (coupon: Coupon) => void;
   onToggleStatus: (coupon: Coupon) => void;
@@ -30,7 +31,8 @@ interface CouponActionsMenuProps {
 
 export function CouponActionsMenu({
   coupon,
-  canWrite,
+  canUpdate,
+  canDelete,
   onView,
   onEdit,
   onToggleStatus,
@@ -70,7 +72,7 @@ export function CouponActionsMenu({
           Copy code
         </DropdownMenuItem>
 
-        {canWrite ? (
+        {canUpdate ? (
           <>
             <DropdownMenuItem onClick={() => onEdit(coupon)}>
               <Pencil
@@ -87,16 +89,6 @@ export function CouponActionsMenu({
               />
               {coupon.isActive ? "Deactivate" : "Activate"}
             </DropdownMenuItem>
-
-            <DropdownMenuSeparator />
-
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onDelete(coupon)}
-            >
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              Delete coupon
-            </DropdownMenuItem>
           </>
         ) : (
           <DropdownMenuItem onClick={() => onView(coupon)}>
@@ -107,6 +99,20 @@ export function CouponActionsMenu({
             View details
           </DropdownMenuItem>
         )}
+
+        {canDelete ? (
+          <>
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => onDelete(coupon)}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Delete coupon
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

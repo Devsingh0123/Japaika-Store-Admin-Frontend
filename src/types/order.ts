@@ -10,7 +10,7 @@ export type OrderStatus =
   | "delivered"
   | "cancelled";
 
-export type PaymentMethod = "razorpay" | "cod";
+export type PaymentMethod = "razorpay";
 
 export type PaymentStatus =
   | "pending"
@@ -47,9 +47,15 @@ export interface OrderTrackingInfo {
   deliveredAt: string | null;
 }
 
+export interface OrderInvoiceMeta {
+  invoiceNumber: string | null;
+  issuedAt: string | null;
+}
+
 export interface OrderListItem {
   id: string;
   orderNumber: string;
+  invoice: OrderInvoiceMeta;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -136,6 +142,7 @@ export interface OrderItem {
 export interface OrderDetail {
   id: string;
   orderNumber: string;
+  invoice: OrderInvoiceMeta;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -157,6 +164,7 @@ export interface OrderDetail {
   canCancel: boolean;
   canRefund: boolean;
   canEditTracking: boolean;
+  canViewInvoice: boolean;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -191,6 +199,7 @@ export interface OrderListQuery {
   paymentMethod?: PaymentMethod;
   country?: PricingCountry;
   userId?: string;
+  hasInvoice?: boolean;
   dateFrom?: string;
   dateTo?: string;
   sortBy?: OrderSortBy;
@@ -232,7 +241,6 @@ export interface UpdateOrderStatusInput {
   courierName?: string | null;
   awbNumber?: string | null;
   trackingUrl?: string | null;
-  markCodPaid?: boolean;
 }
 
 export interface UpdateOrderTrackingInput {
@@ -259,4 +267,117 @@ export interface RefundOrderInput {
   razorpayRefundId?: string | null;
   notes?: string | null;
   restoreStock?: boolean;
+}
+
+export type OrderInvoiceType =
+  | "TAX_INVOICE"
+  | "BILL_OF_SUPPLY"
+  | "EXPORT_INVOICE";
+
+export type OrderInvoiceStatus = "issued" | "cancelled" | "refunded";
+
+export type OrderInvoiceTaxRegime =
+  | "gst_intra_state"
+  | "gst_inter_state"
+  | "export_zero_rated";
+
+export interface OrderInvoiceSeller {
+  legalName: string;
+  gstin: string | null;
+  pan: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string;
+  email: string | null;
+  phone: string | null;
+}
+
+export interface OrderInvoiceBuyer {
+  email: string | null;
+  fullName: string | null;
+  phone: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  landmark: string | null;
+  city: string | null;
+  district: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string | null;
+}
+
+export interface OrderInvoiceItem {
+  srNo: number;
+  productName: string;
+  variantTitle: string | null;
+  sku: string;
+  hsnCode: string | null;
+  quantity: number;
+  unitPrice: string;
+  unitEffectivePrice: string;
+  grossLineTotal: string;
+  discountAmount: string;
+  taxableValue: string;
+  gstRate: string;
+  cgstRate: string;
+  cgstAmount: string;
+  sgstRate: string;
+  sgstAmount: string;
+  igstRate: string;
+  igstAmount: string;
+  taxAmount: string;
+  netLineTotal: string;
+}
+
+export interface OrderInvoiceHsnSummaryRow {
+  hsnCode: string;
+  gstRate: string;
+  taxableValue: string;
+  cgstAmount: string;
+  sgstAmount: string;
+  igstAmount: string;
+  totalTaxAmount: string;
+}
+
+export interface OrderInvoiceTotals {
+  subtotalAmount: string;
+  discountAmount: string;
+  couponCode: string | null;
+  taxableAmount: string;
+  cgstAmount: string;
+  sgstAmount: string;
+  igstAmount: string;
+  taxAmount: string;
+  shippingAmount: string;
+  grandTotalAmount: string;
+  amountInWords: string;
+}
+
+export interface OrderInvoice {
+  invoiceNumber: string;
+  invoiceType: OrderInvoiceType;
+  invoiceStatus: OrderInvoiceStatus;
+  issuedAt: string | null;
+  orderNumber: string;
+  orderDate: string | null;
+  orderStatus: OrderStatus;
+  country: PricingCountry;
+  currency: PricingCurrency;
+  taxRegime: OrderInvoiceTaxRegime;
+  gstInclusive: boolean;
+  placeOfSupply: string;
+  seller: OrderInvoiceSeller;
+  buyer: OrderInvoiceBuyer;
+  items: OrderInvoiceItem[];
+  hsnSummary: OrderInvoiceHsnSummaryRow[];
+  totals: OrderInvoiceTotals;
+  payment: OrderPaymentDetails;
+  notes: string[];
+}
+
+export interface OrderInvoiceData {
+  invoice: OrderInvoice;
 }

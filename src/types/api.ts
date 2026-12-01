@@ -1,9 +1,4 @@
-export const ADMIN_ROLES = [
-  "super_admin",
-  "catalog_manager",
-  "operations_manager",
-  "support_moderator",
-] as const;
+export const ADMIN_ROLES = ["super_admin", "admin", "employee"] as const;
 
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
@@ -24,7 +19,7 @@ export interface ApiErrorDetail {
 export interface ApiErrorPayload {
   code: string;
   message: string;
-  details: ApiErrorDetail[];
+  details?: ApiErrorDetail[];
 }
 
 export interface ApiErrorResponse {

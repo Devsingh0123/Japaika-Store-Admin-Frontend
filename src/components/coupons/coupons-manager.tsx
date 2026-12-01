@@ -11,6 +11,7 @@ import {
   TicketPercent,
   X,
 } from "lucide-react";
+import { AccessDenied } from "@/components/auth/access-denied";
 import { RoleGate } from "@/components/auth/role-gate";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -37,7 +38,6 @@ import {
   useUpdateCouponStatusMutation,
 } from "@/hooks/use-coupons";
 import { ApiError } from "@/lib/api/error";
-import { MODULE_ROLE_ACCESS } from "@/lib/auth/rbac";
 import {
   COUPON_STATUS_LABELS,
   COUPON_VISIBILITY_LABELS,
@@ -161,8 +161,12 @@ function UsageDisplay({ coupon }: { coupon: Coupon }) {
 }
 
 export function CouponsManager() {
-  const { hasRole } = useAuth();
-  const canWrite = hasRole(MODULE_ROLE_ACCESS.coupons);
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("coupons:read");
+  const canCreate = hasPermission("coupons:create");
+  const canUpdate = hasPermission("coupons:update");
+  const canDelete = hasPermission("coupons:delete");
+  const hasAnyWrite = canCreate || canUpdate || canDelete;
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -192,15 +196,18 @@ export function CouponsManager() {
 
   const activeSort = SORT_PRESETS[sortPreset];
 
-  const couponsQuery = useCouponsQuery({
-    page,
-    limit,
-    search: debouncedSearch || undefined,
-    status: statusFilter || undefined,
-    visibility: visibilityFilter || undefined,
-    sortBy: activeSort.sortBy,
-    sortOrder: activeSort.sortOrder,
-  });
+  const couponsQuery = useCouponsQuery(
+    {
+      page,
+      limit,
+      search: debouncedSearch || undefined,
+      status: statusFilter || undefined,
+      visibility: visibilityFilter || undefined,
+      sortBy: activeSort.sortBy,
+      sortOrder: activeSort.sortOrder,
+    },
+    canRead
+  );
 
   const statusMutation = useUpdateCouponStatusMutation();
 
@@ -246,7 +253,7 @@ export function CouponsManager() {
   };
 
   const handleToggleStatus = async (coupon: Coupon) => {
-    if (!canWrite || togglingId) {
+    if (!canUpdate || togglingId) {
       return;
     }
 
@@ -261,6 +268,16 @@ export function CouponsManager() {
     }
   };
 
+  if (!canRead) {
+    return (
+      <AccessDenied
+        title="Coupons access restricted"
+        description="You need the coupons:read permission to view discount coupons."
+        requiredPermissions={["coupons:read"]}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -271,7 +288,7 @@ export function CouponsManager() {
             <Badge variant="muted" className="tabular-nums">
               {pagination.totalItems} total
             </Badge>
-            {!canWrite ? (
+            {!hasAnyWrite ? (
               <Badge variant="outline" className="gap-1 text-muted-foreground">
                 <ShieldCheck className="size-3" aria-hidden="true" />
                 Read-only access
@@ -280,7 +297,7 @@ export function CouponsManager() {
           </div>
         }
         actions={
-          <RoleGate allowedRoles={MODULE_ROLE_ACCESS.coupons}>
+          <RoleGate requiredPermissions={["coupons:create"]}>
             <Button type="button" onClick={handleOpenCreate}>
               <Plus className="size-4" aria-hidden="true" />
               New coupon
@@ -425,7 +442,7 @@ export function CouponsManager() {
                   >
                     Reset filters
                   </Button>
-                ) : canWrite ? (
+                ) : canCreate ? (
                   <Button type="button" onClick={handleOpenCreate}>
                     <Plus className="size-4" aria-hidden="true" />
                     New coupon
@@ -465,7 +482,7 @@ export function CouponsManager() {
                             <button
                               type="button"
                               onClick={() =>
-                                canWrite
+                                canUpdate
                                   ? handleOpenEdit(coupon)
                                   : handleOpenView(coupon)
                               }
@@ -557,7 +574,7 @@ export function CouponsManager() {
                               onCheckedChange={() =>
                                 handleToggleStatus(coupon)
                               }
-                              disabled={!canWrite || isToggling}
+                              disabled={!canUpdate || isToggling}
                               aria-label={`Toggle active status for ${coupon.code}`}
                             />
                           </div>
@@ -578,7 +595,8 @@ export function CouponsManager() {
                         <td className="px-4 py-3.5 align-top text-right">
                           <CouponActionsMenu
                             coupon={coupon}
-                            canWrite={canWrite}
+                            canUpdate={canUpdate}
+                            canDelete={canDelete}
                             onView={handleOpenView}
                             onEdit={handleOpenEdit}
                             onToggleStatus={handleToggleStatus}
@@ -605,7 +623,7 @@ export function CouponsManager() {
                           <button
                             type="button"
                             onClick={() =>
-                              canWrite
+                              canUpdate
                                 ? handleOpenEdit(coupon)
                                 : handleOpenView(coupon)
                             }
@@ -624,7 +642,8 @@ export function CouponsManager() {
 
                       <CouponActionsMenu
                         coupon={coupon}
-                        canWrite={canWrite}
+                        canUpdate={canUpdate}
+                        canDelete={canDelete}
                         onView={handleOpenView}
                         onEdit={handleOpenEdit}
                         onToggleStatus={handleToggleStatus}
@@ -701,7 +720,7 @@ export function CouponsManager() {
                         <Switch
                           checked={coupon.isActive}
                           onCheckedChange={() => handleToggleStatus(coupon)}
-                          disabled={!canWrite || isToggling}
+                          disabled={!canUpdate || isToggling}
                           aria-label={`Toggle active status for ${coupon.code}`}
                         />
                       </div>

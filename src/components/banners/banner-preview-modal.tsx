@@ -23,14 +23,14 @@ import type { Banner } from "@/types/banner";
 
 interface BannerPreviewModalProps {
   banner: Banner | null;
-  canWrite: boolean;
+  canEdit: boolean;
   onClose: () => void;
   onEdit: (banner: Banner) => void;
 }
 
 export function BannerPreviewModal({
   banner,
-  canWrite,
+  canEdit,
   onClose,
   onEdit,
 }: BannerPreviewModalProps) {
@@ -175,7 +175,7 @@ export function BannerPreviewModal({
           >
             Close
           </Button>
-          {canWrite && banner ? (
+          {canEdit && banner ? (
             <Button
               type="button"
               onClick={() => {

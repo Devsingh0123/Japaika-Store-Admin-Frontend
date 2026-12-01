@@ -3,6 +3,7 @@ import type { ApiSuccessResponse } from "@/types/api";
 import type {
   AdminAuthData,
   AdminUser,
+  ChangePasswordPayload,
   LoginRequestPayload,
 } from "@/types/auth";
 
@@ -27,6 +28,16 @@ export async function logoutAllAdminSessions(): Promise<void> {
 export async function getCurrentAdmin(): Promise<AdminUser> {
   const response = await apiClient.get<ApiSuccessResponse<AdminAuthData>>(
     "/auth/me"
+  );
+  return response.data.data.admin;
+}
+
+export async function changeOwnPassword(
+  payload: ChangePasswordPayload
+): Promise<AdminUser> {
+  const response = await apiClient.patch<ApiSuccessResponse<AdminAuthData>>(
+    "/auth/password",
+    payload
   );
   return response.data.data.admin;
 }

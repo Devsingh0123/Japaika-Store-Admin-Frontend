@@ -21,7 +21,8 @@ import type { Banner } from "@/types/banner";
 
 interface BannerActionsMenuProps {
   banner: Banner;
-  canWrite: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   onPreview: (banner: Banner) => void;
@@ -34,7 +35,8 @@ interface BannerActionsMenuProps {
 
 export function BannerActionsMenu({
   banner,
-  canWrite,
+  canUpdate,
+  canDelete,
   canMoveUp,
   canMoveDown,
   onPreview,
@@ -69,7 +71,7 @@ export function BannerActionsMenu({
           Preview banner
         </DropdownMenuItem>
 
-        {canWrite ? (
+        {canUpdate ? (
           <>
             <DropdownMenuItem onClick={() => onEdit(banner)}>
               <Pencil
@@ -106,7 +108,11 @@ export function BannerActionsMenu({
               />
               {banner.isActive ? "Deactivate" : "Activate"}
             </DropdownMenuItem>
+          </>
+        ) : null}
 
+        {canDelete ? (
+          <>
             <DropdownMenuSeparator />
 
             <DropdownMenuItem

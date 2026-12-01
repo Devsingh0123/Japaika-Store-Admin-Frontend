@@ -3,19 +3,22 @@ import {
   GalleryHorizontalEnd,
   LayoutGrid,
   Package,
+  ShieldCheck,
   ShoppingBag,
   TicketPercent,
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { MODULE_ROLE_ACCESS } from "@/lib/auth/rbac";
+import { MODULE_ACCESS_RULES } from "@/lib/auth/rbac";
 import type { AdminRole } from "@/types/api";
+import type { PermissionKey } from "@/types/auth";
 
 export interface AdminNavItem {
   label: string;
   href: string;
   icon: LucideIcon;
   allowedRoles?: readonly AdminRole[];
+  anyPermissions?: readonly PermissionKey[];
 }
 
 export interface AdminNavGroup {
@@ -44,21 +47,25 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "Categories",
         href: "/categories",
         icon: FolderTree,
+        anyPermissions: MODULE_ACCESS_RULES.categories.anyPermissions,
       },
       {
         label: "Products",
         href: "/products",
         icon: Package,
+        anyPermissions: MODULE_ACCESS_RULES.products.anyPermissions,
       },
       {
         label: "Banners",
         href: "/banners",
         icon: GalleryHorizontalEnd,
+        anyPermissions: MODULE_ACCESS_RULES.banners.anyPermissions,
       },
       {
         label: "Coupons",
         href: "/coupons",
         icon: TicketPercent,
+        anyPermissions: MODULE_ACCESS_RULES.coupons.anyPermissions,
       },
     ],
   },
@@ -70,12 +77,25 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "Orders",
         href: "/orders",
         icon: ShoppingBag,
-        allowedRoles: MODULE_ROLE_ACCESS.orders,
+        anyPermissions: MODULE_ACCESS_RULES.orders.anyPermissions,
       },
       {
         label: "Shipping",
         href: "/shipping",
         icon: Truck,
+        anyPermissions: MODULE_ACCESS_RULES.shipping.anyPermissions,
+      },
+    ],
+  },
+  {
+    id: "governance",
+    label: "Governance",
+    items: [
+      {
+        label: "Admin Users",
+        href: "/admins",
+        icon: ShieldCheck,
+        allowedRoles: MODULE_ACCESS_RULES.admin_accounts.roles,
       },
     ],
   },
@@ -154,6 +174,13 @@ export function getBreadcrumbsForPath(pathname: string): BreadcrumbSegment[] {
     return [
       { label: "Operations" },
       { label: "Shipping", href: "/shipping" },
+    ];
+  }
+
+  if (pathname === "/admins" || pathname.startsWith("/admins/")) {
+    return [
+      { label: "Governance" },
+      { label: "Admin Users", href: "/admins" },
     ];
   }
 

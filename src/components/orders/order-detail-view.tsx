@@ -7,7 +7,10 @@ import {
   Ban,
   Check,
   CreditCard,
+  Download,
   ExternalLink,
+  FileText,
+  Loader2,
   MapPin,
   Package,
   Pencil,
@@ -22,6 +25,7 @@ import {
 import { AccessDenied } from "@/components/auth/access-denied";
 import { CopyButton } from "@/components/common/copy-button";
 import { ErrorState } from "@/components/common/error-state";
+import { StatusBadge } from "@/components/common/status-badge";
 import {
   OrderStatusBadge,
   PaymentMethodBadge,
@@ -30,6 +34,7 @@ import {
 import { AdvanceStatusModal } from "@/components/orders/modals/advance-status-modal";
 import { CancelOrderModal } from "@/components/orders/modals/cancel-order-modal";
 import { EditTrackingModal } from "@/components/orders/modals/edit-tracking-modal";
+import { InvoicePreviewModal } from "@/components/orders/modals/invoice-preview-modal";
 import { RefundOrderModal } from "@/components/orders/modals/refund-order-modal";
 import { UpdatePaymentModal } from "@/components/orders/modals/update-payment-modal";
 import { Badge } from "@/components/ui/badge";
@@ -45,10 +50,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import {
   useOrderDetailQuery,
+  useOrderInvoicePdfMutation,
   useSyncOrderPaymentMutation,
 } from "@/hooks/use-orders";
 import { ApiError } from "@/lib/api/error";
-import { MODULE_ROLE_ACCESS } from "@/lib/auth/rbac";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import {
   getAllowedPaymentTransitions,
@@ -181,24 +186,38 @@ function FulfillmentTimeline({ order }: { order: OrderDetail }) {
 }
 
 export function OrderDetailView({ orderId }: { orderId: string }) {
-  const { hasRole } = useAuth();
-  const canRead = hasRole(MODULE_ROLE_ACCESS.orders);
-  const canWrite = hasRole(MODULE_ROLE_ACCESS.payments);
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("orders:read");
+  const canViewInvoicePermission = hasPermission("orders:invoice:read");
+  const canUpdateStatus = hasPermission("orders:status:update");
+  const canUpdateTracking = hasPermission("orders:tracking:update");
+  const canUpdatePayment = hasPermission("orders:payment:update");
+  const canCancelOrder = hasPermission("orders:cancel");
+  const canRefundOrder = hasPermission("orders:refund");
+  const hasAnyOrderWrite =
+    canUpdateStatus ||
+    canUpdateTracking ||
+    canUpdatePayment ||
+    canCancelOrder ||
+    canRefundOrder;
 
   const orderQuery = useOrderDetailQuery(orderId, canRead);
   const syncPaymentMutation = useSyncOrderPaymentMutation();
+  const invoicePdfMutation = useOrderInvoicePdfMutation();
 
   const [targetStatus, setTargetStatus] = useState<OrderStatus | null>(null);
   const [trackingModalOpen, setTrackingModalOpen] = useState(false);
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
 
   if (!canRead) {
     return (
       <AccessDenied
         title="Orders access restricted"
-        description="Order management is available to Super Admins, Operations Managers, and Support Moderators."
+        description="You need the orders:read permission to view customer order details."
+        requiredPermissions={["orders:read"]}
       />
     );
   }
@@ -235,7 +254,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const order = orderQuery.data;
   const allowedPaymentTransitions = getAllowedPaymentTransitions(order);
   const canSyncRazorpay =
-    canWrite &&
+    canUpdatePayment &&
     order.paymentMethod === "razorpay" &&
     Boolean(order.payment.razorpayOrderId) &&
     order.paymentStatus !== "paid" &&
@@ -273,7 +292,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
               <Badge variant="outline" className="font-mono text-[0.7rem]">
                 {order.country} · {order.currency}
               </Badge>
-              {!canWrite ? (
+              {!hasAnyOrderWrite ? (
                 <Badge variant="outline" className="gap-1 text-muted-foreground">
                   <ShieldCheck className="size-3" aria-hidden="true" />
                   Read-only
@@ -288,45 +307,83 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
             </p>
           </div>
 
-          {canWrite ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {order.allowedNextStatuses.map((nextStatus, index) => (
-                <Button
-                  key={nextStatus}
-                  type="button"
-                  variant={index === 0 ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setTargetStatus(nextStatus)}
-                >
-                  {ORDER_NEXT_ACTION_LABELS[nextStatus]}
-                </Button>
-              ))}
-
-              {order.canRefund ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {canViewInvoicePermission && order.canViewInvoice ? (
+              <>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setRefundModalOpen(true)}
+                  onClick={() => setInvoiceModalOpen(true)}
                 >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
-                  Issue refund
+                  <FileText className="size-3.5" aria-hidden="true" />
+                  Preview invoice
                 </Button>
-              ) : null}
-
-              {order.canCancel ? (
                 <Button
                   type="button"
-                  variant="destructive"
+                  variant="outline"
                   size="sm"
-                  onClick={() => setCancelModalOpen(true)}
+                  disabled={invoicePdfMutation.isPending}
+                  onClick={() =>
+                    invoicePdfMutation.mutate({
+                      orderId: order.id,
+                      disposition: "attachment",
+                      fallbackFilename:
+                        order.invoice?.invoiceNumber || order.orderNumber,
+                    })
+                  }
                 >
-                  <Ban className="size-3.5" aria-hidden="true" />
-                  Cancel order
+                  {invoicePdfMutation.isPending ? (
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Download className="size-3.5" aria-hidden="true" />
+                  )}
+                  Download PDF
                 </Button>
-              ) : null}
-            </div>
-          ) : null}
+              </>
+            ) : null}
+
+            {canUpdateStatus
+              ? order.allowedNextStatuses.map((nextStatus, index) => (
+                  <Button
+                    key={nextStatus}
+                    type="button"
+                    variant={index === 0 ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setTargetStatus(nextStatus)}
+                  >
+                    {ORDER_NEXT_ACTION_LABELS[nextStatus]}
+                  </Button>
+                ))
+              : null}
+
+            {canRefundOrder && order.canRefund ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setRefundModalOpen(true)}
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+                Issue refund
+              </Button>
+            ) : null}
+
+            {canCancelOrder && order.canCancel ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => setCancelModalOpen(true)}
+              >
+                <Ban className="size-3.5" aria-hidden="true" />
+                Cancel order
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -536,7 +593,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                   Courier partner, AWB number, and dispatch timestamps.
                 </CardDescription>
               </div>
-              {canWrite && order.canEditTracking ? (
+              {canUpdateTracking && order.canEditTracking ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -617,8 +674,123 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
           </Card>
         </div>
 
-        {/* Right Column: Customer, Shipping Address, Payment & Reconciliation */}
+        {/* Right Column: Invoice, Customer, Payment & Reconciliation */}
         <div className="space-y-6">
+          {/* Invoice Card */}
+          <Card>
+            <CardHeader className="border-b border-border py-3.5">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="size-4 text-brand" aria-hidden="true" />
+                  Invoice
+                </CardTitle>
+                <CardDescription>
+                  GST / Export invoice document &amp; PDF export.
+                </CardDescription>
+              </div>
+              {order.invoice?.invoiceNumber ? (
+                <StatusBadge label="Issued" tone="success" />
+              ) : order.canViewInvoice ? (
+                <StatusBadge label="Ready" tone="info" />
+              ) : (
+                <StatusBadge label="Pending" tone="muted" />
+              )}
+            </CardHeader>
+            <CardContent className="space-y-3.5 py-4 text-xs">
+              {order.invoice?.invoiceNumber ? (
+                <dl className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">Invoice #</dt>
+                    <dd className="flex items-center gap-1 font-mono font-medium text-foreground">
+                      <span>{order.invoice.invoiceNumber}</span>
+                      <CopyButton
+                        value={order.invoice.invoiceNumber}
+                        ariaLabel={`Copy invoice number ${order.invoice.invoiceNumber}`}
+                      />
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">Issued at</dt>
+                    <dd className="tabular-nums text-foreground">
+                      {formatDateTime(order.invoice.issuedAt, "—")}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="text-muted-foreground">
+                  {order.canViewInvoice
+                    ? "Payment is confirmed. Opening or downloading the invoice will assign its official invoice number."
+                    : "Invoice becomes available once payment is confirmed for this order."}
+                </p>
+              )}
+
+              {canViewInvoicePermission && order.canViewInvoice ? (
+                <div className="flex flex-col gap-2 border-t border-border pt-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setInvoiceModalOpen(true)}
+                    className="w-full justify-center"
+                  >
+                    <FileText className="size-3.5" aria-hidden="true" />
+                    Preview invoice
+                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={invoicePdfMutation.isPending}
+                      onClick={() =>
+                        invoicePdfMutation.mutate({
+                          orderId: order.id,
+                          disposition: "inline",
+                          fallbackFilename:
+                            order.invoice?.invoiceNumber || order.orderNumber,
+                        })
+                      }
+                    >
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                      Open PDF
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={invoicePdfMutation.isPending}
+                      onClick={() =>
+                        invoicePdfMutation.mutate({
+                          orderId: order.id,
+                          disposition: "attachment",
+                          fallbackFilename:
+                            order.invoice?.invoiceNumber || order.orderNumber,
+                        })
+                      }
+                    >
+                      {invoicePdfMutation.isPending ? (
+                        <Loader2
+                          className="size-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Download className="size-3.5" aria-hidden="true" />
+                      )}
+                      Download
+                    </Button>
+                  </div>
+                </div>
+              ) : !canViewInvoicePermission && order.canViewInvoice ? (
+                <p className="border-t border-border pt-3 text-muted-foreground">
+                  Invoice preview and PDF export require the{" "}
+                  <code className="font-mono text-[0.7rem]">
+                    orders:invoice:read
+                  </code>{" "}
+                  permission.
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+
           {/* Customer & Shipping Address */}
           <Card>
             <CardHeader className="border-b border-border py-3.5">
@@ -789,9 +961,11 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                 ) : null}
               </dl>
 
-              {canWrite ? (
+              {(canUpdatePayment &&
+                (canSyncRazorpay || allowedPaymentTransitions.length > 0)) ||
+              (canRefundOrder && order.canRefund) ? (
                 <div className="flex flex-col gap-2 border-t border-border pt-3.5">
-                  {canSyncRazorpay ? (
+                  {canUpdatePayment && canSyncRazorpay ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -813,7 +987,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                     </Button>
                   ) : null}
 
-                  {allowedPaymentTransitions.length > 0 ? (
+                  {canUpdatePayment && allowedPaymentTransitions.length > 0 ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -825,7 +999,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                     </Button>
                   ) : null}
 
-                  {order.canRefund ? (
+                  {canRefundOrder && order.canRefund ? (
                     <Button
                       type="button"
                       variant="default"
@@ -876,6 +1050,13 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
         open={refundModalOpen}
         onOpenChange={setRefundModalOpen}
         order={order}
+      />
+
+      <InvoicePreviewModal
+        open={invoiceModalOpen}
+        onOpenChange={setInvoiceModalOpen}
+        orderId={order.id}
+        orderNumber={order.orderNumber}
       />
     </div>
   );

@@ -19,6 +19,9 @@ import type { Category } from "@/types/category";
 
 interface CategoryActionsMenuProps {
   category: Category;
+  canCreate?: boolean;
+  canUpdate?: boolean;
+  canDelete?: boolean;
   onEdit: (category: Category) => void;
   onAddSubcategory?: (parentId: string) => void;
   onToggleStatus: (category: Category) => void;
@@ -27,6 +30,9 @@ interface CategoryActionsMenuProps {
 
 export function CategoryActionsMenu({
   category,
+  canCreate = false,
+  canUpdate = false,
+  canDelete = false,
   onEdit,
   onAddSubcategory,
   onToggleStatus,
@@ -34,6 +40,11 @@ export function CategoryActionsMenu({
 }: CategoryActionsMenuProps) {
   const isSubcategory = Boolean(category.parentId);
   const entityLabel = isSubcategory ? "subcategory" : "category";
+  const showAddSub = canCreate && !isSubcategory && Boolean(onAddSubcategory);
+
+  if (!canUpdate && !showAddSub && !canDelete) {
+    return null;
+  }
 
   return (
     <DropdownMenu>
@@ -52,15 +63,17 @@ export function CategoryActionsMenu({
       />
 
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => onEdit(category)}>
-          <Pencil
-            className="size-3.5 text-muted-foreground"
-            aria-hidden="true"
-          />
-          Edit {entityLabel}
-        </DropdownMenuItem>
+        {canUpdate ? (
+          <DropdownMenuItem onClick={() => onEdit(category)}>
+            <Pencil
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            Edit {entityLabel}
+          </DropdownMenuItem>
+        ) : null}
 
-        {!isSubcategory && onAddSubcategory ? (
+        {showAddSub && onAddSubcategory ? (
           <DropdownMenuItem onClick={() => onAddSubcategory(category.id)}>
             <FolderPlus
               className="size-3.5 text-muted-foreground"
@@ -70,23 +83,28 @@ export function CategoryActionsMenu({
           </DropdownMenuItem>
         ) : null}
 
-        <DropdownMenuItem onClick={() => onToggleStatus(category)}>
-          <Power
-            className="size-3.5 text-muted-foreground"
-            aria-hidden="true"
-          />
-          {category.isActive ? "Deactivate" : "Activate"}
-        </DropdownMenuItem>
+        {canUpdate ? (
+          <DropdownMenuItem onClick={() => onToggleStatus(category)}>
+            <Power
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            {category.isActive ? "Deactivate" : "Activate"}
+          </DropdownMenuItem>
+        ) : null}
 
-        <DropdownMenuSeparator />
-
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={() => onDelete(category)}
-        >
-          <Trash2 className="size-3.5" aria-hidden="true" />
-          Delete {entityLabel}
-        </DropdownMenuItem>
+        {canDelete ? (
+          <>
+            {canUpdate || showAddSub ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => onDelete(category)}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Delete {entityLabel}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

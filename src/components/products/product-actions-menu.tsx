@@ -22,7 +22,9 @@ import type { ProductListItem, ProductStatus } from "@/types/product";
 
 interface ProductActionsMenuProps {
   product: ProductListItem;
-  canWriteCatalog: boolean;
+  canUpdate: boolean;
+  canPublish: boolean;
+  canDelete: boolean;
   canUpdateStock: boolean;
   onOpenDetail: (product: ProductListItem) => void;
   onOpenStock: (product: ProductListItem) => void;
@@ -32,7 +34,9 @@ interface ProductActionsMenuProps {
 
 export function ProductActionsMenu({
   product,
-  canWriteCatalog,
+  canUpdate,
+  canPublish,
+  canDelete,
   canUpdateStock,
   onOpenDetail,
   onOpenStock,
@@ -57,7 +61,7 @@ export function ProductActionsMenu({
 
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => onOpenDetail(product)}>
-          {canWriteCatalog ? (
+          {canUpdate ? (
             <Pencil
               className="size-3.5 text-muted-foreground"
               aria-hidden="true"
@@ -68,7 +72,7 @@ export function ProductActionsMenu({
               aria-hidden="true"
             />
           )}
-          {canWriteCatalog ? "Edit product" : "View details"}
+          {canUpdate ? "Edit product" : "View details"}
         </DropdownMenuItem>
 
         {canUpdateStock ? (
@@ -81,7 +85,7 @@ export function ProductActionsMenu({
           </DropdownMenuItem>
         ) : null}
 
-        {canWriteCatalog ? (
+        {canPublish ? (
           <>
             <DropdownMenuSeparator />
 
@@ -120,7 +124,11 @@ export function ProductActionsMenu({
                 Archive product
               </DropdownMenuItem>
             ) : null}
+          </>
+        ) : null}
 
+        {canDelete ? (
+          <>
             <DropdownMenuSeparator />
 
             <DropdownMenuItem

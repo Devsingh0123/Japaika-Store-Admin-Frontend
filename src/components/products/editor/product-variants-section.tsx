@@ -389,7 +389,7 @@ export function ProductVariantsSection({
     );
   };
 
-  // Read-only view for operations_manager and support_moderator
+  // Read-only view for users without products:update permission
   if (!canEdit) {
     return (
       <Card>

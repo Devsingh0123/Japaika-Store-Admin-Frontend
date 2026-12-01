@@ -14,6 +14,7 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
+import { AccessDenied } from "@/components/auth/access-denied";
 import { RoleGate } from "@/components/auth/role-gate";
 import { BannerActionsMenu } from "@/components/banners/banner-actions-menu";
 import { BannerFormModal } from "@/components/banners/banner-form-modal";
@@ -47,17 +48,11 @@ import {
 } from "@/lib/banners/schemas";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AdminRole } from "@/types/api";
 import type {
   Banner,
   BannerPlacement,
   BannerScheduleStatus,
 } from "@/types/banner";
-
-const CATALOG_WRITE_ROLES: readonly AdminRole[] = [
-  "super_admin",
-  "catalog_manager",
-];
 
 function formatScheduleSummary(banner: Banner): string {
   if (!banner.startsAt && !banner.endsAt) {
@@ -97,8 +92,12 @@ function BannersSkeleton() {
 }
 
 export function BannersManager() {
-  const { hasRole } = useAuth();
-  const canWrite = hasRole(CATALOG_WRITE_ROLES);
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("banners:read");
+  const canCreate = hasPermission("banners:create");
+  const canUpdate = hasPermission("banners:update");
+  const canDelete = hasPermission("banners:delete");
+  const hasAnyWrite = canCreate || canUpdate || canDelete;
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -129,14 +128,17 @@ export function BannersManager() {
   const parsedIsActive =
     statusFilter === "" ? undefined : statusFilter === "true";
 
-  const bannersQuery = useBannersQuery({
-    page,
-    limit,
-    search: debouncedSearch || undefined,
-    placement: placementFilter || undefined,
-    scheduleStatus: scheduleFilter || undefined,
-    isActive: parsedIsActive,
-  });
+  const bannersQuery = useBannersQuery(
+    {
+      page,
+      limit,
+      search: debouncedSearch || undefined,
+      placement: placementFilter || undefined,
+      scheduleStatus: scheduleFilter || undefined,
+      isActive: parsedIsActive,
+    },
+    canRead
+  );
 
   const statusMutation = useUpdateBannerStatusMutation();
   const reorderMutation = useReorderBannersMutation();
@@ -155,7 +157,7 @@ export function BannersManager() {
     scheduleFilter !== "" ||
     statusFilter !== "";
 
-  const canReorderVisible = canWrite && !hasActiveFilters && items.length > 1;
+  const canReorderVisible = canUpdate && !hasActiveFilters && items.length > 1;
 
   const handleResetFilters = () => {
     setSearchInput("");
@@ -177,7 +179,7 @@ export function BannersManager() {
   };
 
   const handleToggleStatus = async (banner: Banner) => {
-    if (!canWrite) return;
+    if (!canUpdate) return;
     setTogglingId(banner.id);
     try {
       await statusMutation.mutateAsync({
@@ -207,6 +209,16 @@ export function BannersManager() {
     await reorderMutation.mutateAsync(payload);
   };
 
+  if (!canRead) {
+    return (
+      <AccessDenied
+        title="Banners access restricted"
+        description="You need the banners:read permission to view storefront banners."
+        requiredPermissions={["banners:read"]}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PageHeader
@@ -214,7 +226,7 @@ export function BannersManager() {
         count={bannersQuery.data?.pagination.totalItems}
         description="Manage homepage hero slides and promotional banners, responsive desktop/mobile artwork, CTA destinations, order, and active schedules."
         badge={
-          !canWrite ? (
+          !hasAnyWrite ? (
             <Badge variant="outline">
               <ShieldCheck
                 className="size-3 text-muted-foreground"
@@ -225,7 +237,7 @@ export function BannersManager() {
           ) : undefined
         }
         actions={
-          <RoleGate allowedRoles={CATALOG_WRITE_ROLES}>
+          <RoleGate requiredPermissions={["banners:create"]}>
             <Button
               type="button"
               size="default"
@@ -367,7 +379,7 @@ export function BannersManager() {
                   Reset filters
                 </Button>
               ) : (
-                <RoleGate allowedRoles={CATALOG_WRITE_ROLES}>
+                <RoleGate requiredPermissions={["banners:create"]}>
                   <Button
                     type="button"
                     size="sm"
@@ -435,7 +447,8 @@ export function BannersManager() {
 
                       <BannerActionsMenu
                         banner={banner}
-                        canWrite={canWrite}
+                        canUpdate={canUpdate}
+                        canDelete={canDelete}
                         canMoveUp={canReorderVisible && index > 0}
                         canMoveDown={
                           canReorderVisible && index < items.length - 1
@@ -463,7 +476,7 @@ export function BannersManager() {
                         {formatScheduleSummary(banner)}
                       </span>
 
-                      {canWrite ? (
+                      {canUpdate ? (
                         <div className="flex items-center gap-2">
                           <Switch
                             checked={banner.isActive}
@@ -548,7 +561,7 @@ export function BannersManager() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    canWrite
+                                    canUpdate
                                       ? handleOpenEdit(banner)
                                       : setPreviewingBanner(banner)
                                   }
@@ -660,7 +673,7 @@ export function BannersManager() {
                         </td>
 
                         <td className="px-3 py-3.5">
-                          {canWrite ? (
+                          {canUpdate ? (
                             <div className="inline-flex items-center gap-2">
                               <Switch
                                 checked={banner.isActive}
@@ -704,7 +717,8 @@ export function BannersManager() {
                         <td className="px-4 py-3.5 text-right">
                           <BannerActionsMenu
                             banner={banner}
-                            canWrite={canWrite}
+                            canUpdate={canUpdate}
+                            canDelete={canDelete}
                             canMoveUp={canReorderVisible && index > 0}
                             canMoveDown={
                               canReorderVisible && index < items.length - 1
@@ -749,7 +763,7 @@ export function BannersManager() {
 
       <BannerPreviewModal
         banner={previewingBanner}
-        canWrite={canWrite}
+        canEdit={canUpdate}
         onClose={() => setPreviewingBanner(null)}
         onEdit={handleOpenEdit}
       />

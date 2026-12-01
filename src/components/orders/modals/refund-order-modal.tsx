@@ -113,7 +113,7 @@ function RefundOrderBody({
             <strong className="tabular-nums text-foreground">
               {formatCurrency(order.pricing.grandTotalAmount, order.currency)}
             </strong>{" "}
-            ({order.paymentMethod === "razorpay" ? "Razorpay" : "COD"}).
+            (Razorpay).
           </DialogDescription>
         </div>
         <DialogClose

@@ -2,7 +2,6 @@ import { z } from "zod";
 import type {
   OrderDetail,
   OrderStatus,
-  PaymentMethod,
   PaymentStatus,
 } from "@/types/order";
 
@@ -52,16 +51,6 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   refunded: "Refunded",
 };
 
-export const PAYMENT_METHOD_OPTIONS: readonly PaymentMethod[] = [
-  "razorpay",
-  "cod",
-];
-
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  razorpay: "Razorpay",
-  cod: "Cash on Delivery",
-};
-
 export const RAZORPAY_PAYMENT_ID_REGEX = /^pay_[A-Za-z0-9]+$/;
 export const RAZORPAY_REFUND_ID_REGEX = /^rfnd_[A-Za-z0-9]+$/;
 const DECIMAL_TWO_PLACES_REGEX = /^\d+(\.\d{1,2})?$/;
@@ -79,7 +68,6 @@ export interface AdvanceStatusFormValues {
   courierName: string;
   awbNumber: string;
   trackingUrl: string;
-  markCodPaid: boolean;
 }
 
 export function createAdvanceStatusSchema(targetStatus: OrderStatus) {
@@ -94,7 +82,6 @@ export function createAdvanceStatusSchema(targetStatus: OrderStatus) {
       trackingUrl: z
         .string()
         .max(500, "Tracking URL cannot exceed 500 characters."),
-      markCodPaid: z.boolean(),
     })
     .superRefine((data, ctx) => {
       if (targetStatus === "shipped") {

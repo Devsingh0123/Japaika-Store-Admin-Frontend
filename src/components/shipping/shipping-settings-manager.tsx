@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { AccessDenied } from "@/components/auth/access-denied";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { PageHeader } from "@/components/common/page-header";
@@ -12,7 +13,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useShippingSettingsQuery } from "@/hooks/use-shipping";
 import { ApiError } from "@/lib/api/error";
-import { MODULE_ROLE_ACCESS } from "@/lib/auth/rbac";
 
 function ShippingSkeleton() {
   return (
@@ -47,12 +47,23 @@ function ShippingSkeleton() {
 }
 
 export function ShippingSettingsManager() {
-  const { hasRole } = useAuth();
-  const canWrite = hasRole(MODULE_ROLE_ACCESS.shipping);
-  const canViewOrders = hasRole(MODULE_ROLE_ACCESS.orders);
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("shipping:read");
+  const canWrite = hasPermission("shipping:update");
+  const canViewOrders = hasPermission("orders:read");
 
-  const shippingQuery = useShippingSettingsQuery();
+  const shippingQuery = useShippingSettingsQuery(canRead);
   const items = shippingQuery.data?.items ?? [];
+
+  if (!canRead) {
+    return (
+      <AccessDenied
+        title="Shipping settings restricted"
+        description="You need the shipping:read permission to view regional shipping configuration."
+        requiredPermissions={["shipping:read"]}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

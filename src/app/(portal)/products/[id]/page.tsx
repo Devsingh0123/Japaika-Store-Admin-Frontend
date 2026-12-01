@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { AccessDenied } from "@/components/auth/access-denied";
 import { ErrorState } from "@/components/common/error-state";
 import { ProductEditor } from "@/components/products/editor/product-editor";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/use-auth";
 import { useProductQuery } from "@/hooks/use-products";
 import { ApiError } from "@/lib/api/error";
 
@@ -34,8 +36,23 @@ function ProductDetailSkeleton() {
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
   const productId = typeof params?.id === "string" ? params.id : "";
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("products:read");
 
-  const productQuery = useProductQuery(productId, Boolean(productId));
+  const productQuery = useProductQuery(
+    productId,
+    canRead && Boolean(productId)
+  );
+
+  if (!canRead) {
+    return (
+      <AccessDenied
+        title="Product access restricted"
+        description="You need the products:read permission to view product details."
+        requiredPermissions={["products:read"]}
+      />
+    );
+  }
 
   if (productQuery.isPending) {
     return <ProductDetailSkeleton />;

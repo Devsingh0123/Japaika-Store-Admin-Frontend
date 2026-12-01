@@ -6,15 +6,21 @@ import { usePathname, useRouter } from "next/navigation";
 import { AccessDenied } from "@/components/auth/access-denied";
 import { useAuth } from "@/hooks/use-auth";
 import type { AdminRole } from "@/types/api";
+import type { PermissionKey } from "@/types/auth";
 
 const emptySubscribe = () => () => {};
 
 interface AuthGuardProps {
   children: ReactNode;
   allowedRoles?: readonly AdminRole[];
+  requiredPermissions?: readonly PermissionKey[];
 }
 
-export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
+export function AuthGuard({
+  children,
+  allowedRoles,
+  requiredPermissions,
+}: AuthGuardProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isHydrated = useSyncExternalStore(
@@ -22,7 +28,13 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
     () => true,
     () => false
   );
-  const { admin, isLoading, isAuthenticated, hasRole } = useAuth();
+  const {
+    admin,
+    isLoading,
+    isAuthenticated,
+    hasRole,
+    hasAllPermissions,
+  } = useAuth();
 
   useEffect(() => {
     if (!isHydrated || isLoading || isAuthenticated) {
@@ -58,6 +70,19 @@ export function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
   if (allowedRoles && allowedRoles.length > 0 && !hasRole(allowedRoles)) {
     return (
       <AccessDenied currentRole={admin?.role} allowedRoles={allowedRoles} />
+    );
+  }
+
+  if (
+    requiredPermissions &&
+    requiredPermissions.length > 0 &&
+    !hasAllPermissions(requiredPermissions)
+  ) {
+    return (
+      <AccessDenied
+        currentRole={admin?.role}
+        requiredPermissions={requiredPermissions}
+      />
     );
   }
 

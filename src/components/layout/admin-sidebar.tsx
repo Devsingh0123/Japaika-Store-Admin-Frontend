@@ -24,7 +24,7 @@ export function SidebarNavContent({
   onNavigate,
 }: SidebarNavContentProps) {
   const pathname = usePathname();
-  const { admin, hasRole } = useAuth();
+  const { admin, hasRole, hasAnyPermission } = useAuth();
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -51,9 +51,15 @@ export function SidebarNavContent({
         className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
       >
         {ADMIN_NAV_GROUPS.map((group) => {
-          const visibleItems = group.items.filter(
-            (item) => !item.allowedRoles || hasRole(item.allowedRoles)
-          );
+          const visibleItems = group.items.filter((item) => {
+            if (item.allowedRoles && !hasRole(item.allowedRoles)) {
+              return false;
+            }
+            if (item.anyPermissions && !hasAnyPermission(item.anyPermissions)) {
+              return false;
+            }
+            return true;
+          });
 
           if (visibleItems.length === 0) {
             return null;

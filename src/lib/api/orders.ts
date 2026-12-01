@@ -1,8 +1,12 @@
+import axios from "axios";
 import { apiClient } from "@/lib/api/client";
-import type { ApiSuccessResponse } from "@/types/api";
+import { ApiError, normalizeApiError } from "@/lib/api/error";
+import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 import type {
   CancelOrderInput,
   OrderDetail,
+  OrderInvoice,
+  OrderInvoiceData,
   OrderItemData,
   OrderListData,
   OrderListQuery,
@@ -47,6 +51,9 @@ export async function listOrders(
   if (query.paymentMethod) params.paymentMethod = query.paymentMethod;
   if (query.country) params.country = query.country;
   if (query.userId) params.userId = query.userId;
+  if (query.hasInvoice !== undefined) {
+    params.hasInvoice = String(query.hasInvoice);
+  }
   if (query.dateFrom) params.dateFrom = query.dateFrom;
   if (query.dateTo) params.dateTo = query.dateTo;
   if (query.sortBy) params.sortBy = query.sortBy;
@@ -127,4 +134,131 @@ export async function refundOrder(
     ApiSuccessResponse<RefundOrderResultData>
   >(`/orders/${encodeURIComponent(idOrNumber)}/refund`, input);
   return response.data.data;
+}
+
+export async function getOrderInvoice(
+  idOrNumber: string
+): Promise<OrderInvoice> {
+  const response = await apiClient.get<ApiSuccessResponse<OrderInvoiceData>>(
+    `/orders/${encodeURIComponent(idOrNumber)}/invoice`
+  );
+  return response.data.data.invoice;
+}
+
+function extractFilenameFromDisposition(
+  headerValue: string | undefined,
+  fallbackBase: string
+): string {
+  if (typeof headerValue === "string") {
+    const match = headerValue.match(
+      /filename\*?=(?:UTF-8'')?"?([^";\r\n]+)"?/i
+    );
+    if (match?.[1]) {
+      const cleaned = match[1].trim().replace(/[^A-Za-z0-9._-]+/g, "-");
+      if (cleaned) {
+        return cleaned.toLowerCase().endsWith(".pdf")
+          ? cleaned
+          : `${cleaned}.pdf`;
+      }
+    }
+  }
+  const safeFallback =
+    fallbackBase.trim().replace(/[^A-Za-z0-9._-]+/g, "-") || "invoice";
+  return safeFallback.toLowerCase().endsWith(".pdf")
+    ? safeFallback
+    : `${safeFallback}.pdf`;
+}
+
+async function decodeBlobApiError(error: unknown): Promise<ApiError> {
+  if (error instanceof ApiError) {
+    const cause = error.cause;
+    if (
+      axios.isAxiosError(cause) &&
+      typeof Blob !== "undefined" &&
+      cause.response?.data instanceof Blob
+    ) {
+      try {
+        const text = await cause.response.data.text();
+        const parsed = JSON.parse(text) as Partial<ApiErrorResponse>;
+        if (
+          parsed.success === false &&
+          parsed.error &&
+          typeof parsed.error.message === "string" &&
+          typeof parsed.error.code === "string"
+        ) {
+          return new ApiError({
+            message: parsed.error.message,
+            code: parsed.error.code,
+            status: cause.response.status,
+            details: Array.isArray(parsed.error.details)
+              ? parsed.error.details
+              : [],
+            cause,
+          });
+        }
+      } catch {
+        // Fall through to normalized error
+      }
+    }
+    return error;
+  }
+  return normalizeApiError(error);
+}
+
+export async function fetchOrderInvoicePdf(
+  idOrNumber: string,
+  disposition: "attachment" | "inline" = "attachment",
+  fallbackFilename?: string
+): Promise<{ blob: Blob; filename: string }> {
+  try {
+    const response = await apiClient.get<Blob>(
+      `/orders/${encodeURIComponent(idOrNumber)}/invoice/pdf`,
+      {
+        params: { disposition },
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      }
+    );
+
+    const contentDisposition =
+      typeof response.headers["content-disposition"] === "string"
+        ? response.headers["content-disposition"]
+        : undefined;
+
+    const filename = extractFilenameFromDisposition(
+      contentDisposition,
+      fallbackFilename || idOrNumber
+    );
+
+    return {
+      blob: response.data,
+      filename,
+    };
+  } catch (error: unknown) {
+    throw await decodeBlobApiError(error);
+  }
+}
+
+export function downloadBlobFile(blob: Blob, filename: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+export function openBlobInNewTab(blob: Blob): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    downloadBlobFile(blob, "invoice.pdf");
+    URL.revokeObjectURL(objectUrl);
+    return;
+  }
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }

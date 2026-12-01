@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { AccessDenied } from "@/components/auth/access-denied";
 import { RoleGate } from "@/components/auth/role-gate";
 import { CategoryActionsMenu } from "@/components/categories/category-actions-menu";
 import { CategoryFormModal } from "@/components/categories/category-form-modal";
@@ -41,13 +42,7 @@ import {
 import { ApiError } from "@/lib/api/error";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AdminRole } from "@/types/api";
 import type { Category } from "@/types/category";
-
-const CATALOG_WRITE_ROLES: readonly AdminRole[] = [
-  "super_admin",
-  "catalog_manager",
-];
 
 type ViewMode = "table" | "tree";
 
@@ -76,8 +71,12 @@ function CategoriesSkeleton() {
 }
 
 export function CategoriesManager() {
-  const { hasRole } = useAuth();
-  const canWrite = hasRole(CATALOG_WRITE_ROLES);
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("categories:read");
+  const canCreate = hasPermission("categories:create");
+  const canUpdate = hasPermission("categories:update");
+  const canDelete = hasPermission("categories:delete");
+  const hasAnyWriteAction = canCreate || canUpdate || canDelete;
 
   const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [searchInput, setSearchInput] = useState("");
@@ -114,7 +113,7 @@ export function CategoriesManager() {
       parentId: parentFilter || undefined,
       isActive: parsedIsActive,
     },
-    viewMode === "table"
+    canRead && viewMode === "table"
   );
 
   const treeQuery = useCategoryTreeQuery(
@@ -122,11 +121,21 @@ export function CategoriesManager() {
       search: debouncedSearch || undefined,
       isActive: parsedIsActive,
     },
-    viewMode === "tree"
+    canRead && viewMode === "tree"
   );
 
-  const rootCategoriesQuery = useRootCategoriesQuery(true);
+  const rootCategoriesQuery = useRootCategoriesQuery(canRead);
   const updateMutation = useUpdateCategoryMutation();
+
+  if (!canRead) {
+    return (
+      <AccessDenied
+        requiredPermissions={["categories:read"]}
+        title="Categories access restricted"
+        description="You need the View Categories (categories:read) permission to access category management."
+      />
+    );
+  }
 
   const activeQuery = viewMode === "table" ? tableQuery : treeQuery;
   const items = activeQuery.data?.items ?? [];
@@ -169,7 +178,7 @@ export function CategoriesManager() {
   };
 
   const handleToggleStatus = async (category: Category) => {
-    if (!canWrite) return;
+    if (!canUpdate) return;
 
     setTogglingId(category.id);
     try {
@@ -194,7 +203,7 @@ export function CategoriesManager() {
         count={totalCountBadge}
         description="Organize top-level categories and subcategories, manage display order, visibility, and storefront imagery."
         badge={
-          !canWrite ? (
+          !hasAnyWriteAction ? (
             <Badge variant="outline">
               <ShieldCheck
                 className="size-3 text-muted-foreground"
@@ -205,7 +214,7 @@ export function CategoriesManager() {
           ) : undefined
         }
         actions={
-          <RoleGate allowedRoles={CATALOG_WRITE_ROLES}>
+          <RoleGate requiredPermissions={["categories:create"]}>
             <Button
               type="button"
               size="default"
@@ -357,7 +366,7 @@ export function CategoriesManager() {
                   Reset filters
                 </Button>
               ) : (
-                <RoleGate allowedRoles={CATALOG_WRITE_ROLES}>
+                <RoleGate requiredPermissions={["categories:create"]}>
                   <Button
                     type="button"
                     size="sm"
@@ -380,7 +389,9 @@ export function CategoriesManager() {
           >
             <CategoryTreeView
               items={items}
-              canWrite={canWrite}
+              canCreate={canCreate}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
               togglingId={togglingId}
               onEdit={handleOpenEdit}
               onDelete={setDeletingCategory}
@@ -419,9 +430,12 @@ export function CategoriesManager() {
                         </div>
                       </div>
 
-                      {canWrite ? (
+                      {hasAnyWriteAction ? (
                         <CategoryActionsMenu
                           category={category}
+                          canCreate={canCreate}
+                          canUpdate={canUpdate}
+                          canDelete={canDelete}
                           onEdit={handleOpenEdit}
                           onAddSubcategory={handleOpenAddSubcategory}
                           onToggleStatus={handleToggleStatus}
@@ -448,7 +462,7 @@ export function CategoriesManager() {
                         </span>
                       </div>
 
-                      {canWrite ? (
+                      {canUpdate ? (
                         <div className="flex items-center gap-2">
                           <Switch
                             checked={category.isActive}
@@ -499,7 +513,7 @@ export function CategoriesManager() {
                     <th scope="col" className="px-4 py-3">
                       Updated
                     </th>
-                    {canWrite ? (
+                    {hasAnyWriteAction ? (
                       <th scope="col" className="px-5 py-3 text-right">
                         Actions
                       </th>
@@ -554,7 +568,7 @@ export function CategoriesManager() {
                         </td>
 
                         <td className="px-4 py-3.5">
-                          {canWrite ? (
+                          {canUpdate ? (
                             <div className="inline-flex items-center gap-2.5">
                               <Switch
                                 checked={category.isActive}
@@ -589,10 +603,13 @@ export function CategoriesManager() {
                           {formatDate(category.updatedAt)}
                         </td>
 
-                        {canWrite ? (
+                        {hasAnyWriteAction ? (
                           <td className="px-5 py-3.5 text-right">
                             <CategoryActionsMenu
                               category={category}
+                              canCreate={canCreate}
+                              canUpdate={canUpdate}
+                              canDelete={canDelete}
                               onEdit={handleOpenEdit}
                               onAddSubcategory={handleOpenAddSubcategory}
                               onToggleStatus={handleToggleStatus}

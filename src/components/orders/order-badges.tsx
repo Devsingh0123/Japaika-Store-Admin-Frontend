@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -77,19 +77,10 @@ export function PaymentMethodBadge({
   method: PaymentMethod;
   className?: string;
 }) {
-  if (method === "razorpay") {
-    return (
-      <Badge variant="outline" className={cn("gap-1 text-[0.7rem]", className)}>
-        <CreditCard className="size-3 text-brand" aria-hidden="true" />
-        Razorpay
-      </Badge>
-    );
-  }
-
   return (
     <Badge variant="outline" className={cn("gap-1 text-[0.7rem]", className)}>
-      <Banknote className="size-3 text-muted-foreground" aria-hidden="true" />
-      COD
+      <CreditCard className="size-3 text-brand" aria-hidden="true" />
+      {method === "razorpay" ? "Razorpay" : String(method).toUpperCase()}
     </Badge>
   );
 }

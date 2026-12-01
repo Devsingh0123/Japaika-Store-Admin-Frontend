@@ -5,12 +5,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  changeOwnPassword,
   loginAdmin,
   logoutAdmin,
   logoutAllAdminSessions,
 } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/error";
-import { getSafeReturnPath, hasRole } from "@/lib/auth/rbac";
+import {
+  getSafeReturnPath,
+  hasAllPermissions,
+  hasAnyPermission,
+  hasPermission,
+  hasRole,
+  isSuperAdmin,
+} from "@/lib/auth/rbac";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearAuthSession,
@@ -18,7 +26,11 @@ import {
   setAuthenticatedAdmin,
 } from "@/store/slices/auth.slice";
 import type { AdminRole } from "@/types/api";
-import type { LoginRequestPayload } from "@/types/auth";
+import type {
+  ChangePasswordPayload,
+  LoginRequestPayload,
+  PermissionKey,
+} from "@/types/auth";
 
 export const AUTH_QUERY_KEY = ["auth", "me"] as const;
 
@@ -33,6 +45,23 @@ export function useAuth() {
     [admin]
   );
 
+  const checkPermission = useCallback(
+    (permission: PermissionKey) => hasPermission(admin, permission),
+    [admin]
+  );
+
+  const checkAnyPermission = useCallback(
+    (permissions: readonly PermissionKey[]) =>
+      hasAnyPermission(admin, permissions),
+    [admin]
+  );
+
+  const checkAllPermissions = useCallback(
+    (permissions: readonly PermissionKey[]) =>
+      hasAllPermissions(admin, permissions),
+    [admin]
+  );
+
   const clearNotice = useCallback(() => {
     dispatch(dismissSessionNotice());
   }, [dispatch]);
@@ -40,11 +69,16 @@ export function useAuth() {
   return {
     admin,
     role: admin?.role ?? null,
+    permissions: admin?.permissions ?? [],
+    isSuperAdmin: isSuperAdmin(admin),
     status,
     sessionNotice,
     isAuthenticated: status === "authenticated" && admin !== null,
     isLoading: status === "idle" || status === "loading",
     hasRole: checkRole,
+    hasPermission: checkPermission,
+    hasAnyPermission: checkAnyPermission,
+    hasAllPermissions: checkAllPermissions,
     clearNotice,
   };
 }
@@ -65,6 +99,20 @@ export function useLoginMutation(options: UseLoginMutationOptions = {}) {
       dispatch(setAuthenticatedAdmin(admin));
       toast.success(`Signed in as ${admin.fullName}`);
       router.replace(getSafeReturnPath(options.returnTo));
+    },
+  });
+}
+
+export function useChangePasswordMutation() {
+  const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: ChangePasswordPayload) => changeOwnPassword(payload),
+    onSuccess: (admin) => {
+      queryClient.setQueryData(AUTH_QUERY_KEY, admin);
+      dispatch(setAuthenticatedAdmin(admin));
+      toast.success("Password updated and other sessions refreshed");
     },
   });
 }

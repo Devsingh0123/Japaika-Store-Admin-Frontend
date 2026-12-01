@@ -6,10 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ADMIN_ROLE_LABELS } from "@/lib/auth/rbac";
 import type { AdminRole } from "@/types/api";
+import type { PermissionKey } from "@/types/auth";
 
 interface AccessDeniedProps {
   currentRole?: AdminRole | null;
   allowedRoles?: readonly AdminRole[];
+  requiredPermissions?: readonly PermissionKey[];
   title?: string;
   description?: string;
 }
@@ -17,8 +19,9 @@ interface AccessDeniedProps {
 export function AccessDenied({
   currentRole,
   allowedRoles,
+  requiredPermissions,
   title = "Access denied",
-  description = "Your administrator role does not have permission to view this resource.",
+  description = "Your account does not have the required role or permission to access this resource.",
 }: AccessDeniedProps) {
   return (
     <div className="flex flex-1 items-center justify-center p-6">
@@ -29,7 +32,10 @@ export function AccessDenied({
               <ShieldAlert className="size-4" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <Badge variant="destructive" className="font-mono text-[0.6875rem]">
+              <Badge
+                variant="destructive"
+                className="font-mono text-[0.6875rem]"
+              >
                 403 Forbidden
               </Badge>
               <h1 className="pt-0.5 text-base font-semibold text-foreground">
@@ -41,7 +47,9 @@ export function AccessDenied({
             </div>
           </div>
 
-          {currentRole || (allowedRoles && allowedRoles.length > 0) ? (
+          {currentRole ||
+          (allowedRoles && allowedRoles.length > 0) ||
+          (requiredPermissions && requiredPermissions.length > 0) ? (
             <dl className="space-y-2 border-t border-border pt-4 text-xs">
               {currentRole ? (
                 <div className="flex items-center justify-between gap-2">
@@ -60,6 +68,24 @@ export function AccessDenied({
                     {allowedRoles
                       .map((role) => ADMIN_ROLE_LABELS[role])
                       .join(", ")}
+                  </dd>
+                </div>
+              ) : null}
+              {requiredPermissions && requiredPermissions.length > 0 ? (
+                <div className="flex items-start justify-between gap-2">
+                  <dt className="shrink-0 text-muted-foreground">
+                    Required permission
+                  </dt>
+                  <dd className="flex flex-wrap justify-end gap-1">
+                    {requiredPermissions.map((perm) => (
+                      <Badge
+                        key={perm}
+                        variant="outline"
+                        className="font-mono text-[0.65rem]"
+                      >
+                        {perm}
+                      </Badge>
+                    ))}
                   </dd>
                 </div>
               ) : null}

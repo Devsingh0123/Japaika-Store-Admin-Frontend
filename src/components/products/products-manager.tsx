@@ -13,6 +13,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { AccessDenied } from "@/components/auth/access-denied";
 import { RoleGate } from "@/components/auth/role-gate";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -42,7 +43,6 @@ import { ApiError } from "@/lib/api/error";
 import { formatDate, formatPriceRange } from "@/lib/format";
 import { SUPPORTED_COUNTRIES, SUPPORTED_MARKETS } from "@/lib/products/schemas";
 import { cn } from "@/lib/utils";
-import type { AdminRole } from "@/types/api";
 import type {
   PricingCountry,
   ProductListItem,
@@ -53,17 +53,6 @@ import type {
   ProductStockStatus,
   ProductType,
 } from "@/types/product";
-
-const CATALOG_WRITE_ROLES: readonly AdminRole[] = [
-  "super_admin",
-  "catalog_manager",
-];
-
-const STOCK_UPDATE_ROLES: readonly AdminRole[] = [
-  "super_admin",
-  "catalog_manager",
-  "operations_manager",
-];
 
 type SortOptionValue =
   | "createdAt:desc"
@@ -147,9 +136,15 @@ function ProductsSkeleton() {
 
 export function ProductsManager() {
   const router = useRouter();
-  const { hasRole } = useAuth();
-  const canWriteCatalog = hasRole(CATALOG_WRITE_ROLES);
-  const canUpdateStock = hasRole(STOCK_UPDATE_ROLES);
+  const { hasPermission } = useAuth();
+  const canRead = hasPermission("products:read");
+  const canReadCategories = hasPermission("categories:read");
+  const canCreate = hasPermission("products:create");
+  const canUpdate = hasPermission("products:update");
+  const canPublish = hasPermission("products:publish");
+  const canDelete = hasPermission("products:delete");
+  const canUpdateStock = hasPermission("inventory:update");
+  const hasAnyCatalogWrite = canCreate || canUpdate || canPublish || canDelete;
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -184,22 +179,28 @@ export function ProductsManager() {
     ProductSortOrder,
   ];
 
-  const productsQuery = useProductsQuery({
-    page,
-    limit,
-    search: debouncedSearch || undefined,
-    status: statusFilter || undefined,
-    categoryId: categoryFilter || undefined,
-    productType: typeFilter || undefined,
-    stockStatus: stockFilter || undefined,
-    country: countryFilter || undefined,
-    isFeatured:
-      featuredFilter === "" ? undefined : featuredFilter === "true",
-    sortBy,
-    sortOrder,
-  });
+  const productsQuery = useProductsQuery(
+    {
+      page,
+      limit,
+      search: debouncedSearch || undefined,
+      status: statusFilter || undefined,
+      categoryId: categoryFilter || undefined,
+      productType: typeFilter || undefined,
+      stockStatus: stockFilter || undefined,
+      country: countryFilter || undefined,
+      isFeatured:
+        featuredFilter === "" ? undefined : featuredFilter === "true",
+      sortBy,
+      sortOrder,
+    },
+    canRead
+  );
 
-  const categoriesTreeQuery = useCategoryTreeQuery({}, true);
+  const categoriesTreeQuery = useCategoryTreeQuery(
+    {},
+    canRead && canReadCategories
+  );
   const statusMutation = useUpdateProductStatusMutation();
 
   const items = productsQuery.data?.items ?? [];
@@ -241,11 +242,21 @@ export function ProductsManager() {
     product: ProductListItem,
     nextStatus: ProductStatus
   ) => {
-    if (!canWriteCatalog) return;
+    if (!canPublish) return;
     statusMutation.mutate({ id: product.id, status: nextStatus });
   };
 
-  const roleBadge = !canWriteCatalog ? (
+  if (!canRead) {
+    return (
+      <AccessDenied
+        title="Products access restricted"
+        description="You need the products:read permission to view the product catalog."
+        requiredPermissions={["products:read"]}
+      />
+    );
+  }
+
+  const roleBadge = !hasAnyCatalogWrite ? (
     canUpdateStock ? (
       <Badge variant="outline">
         <Boxes
@@ -273,7 +284,7 @@ export function ProductsManager() {
         description="Manage simple and variant products, regional India (INR) & USA (USD) pricing, inventory levels, media, and authenticity certificates."
         badge={roleBadge}
         actions={
-          <RoleGate allowedRoles={CATALOG_WRITE_ROLES}>
+          <RoleGate requiredPermissions={["products:create"]}>
             <Link
               href="/products/new"
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-medium text-primary-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -489,7 +500,7 @@ export function ProductsManager() {
                   Reset filters
                 </Button>
               ) : (
-                <RoleGate allowedRoles={CATALOG_WRITE_ROLES}>
+                <RoleGate requiredPermissions={["products:create"]}>
                   <Link
                     href="/products/new"
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -541,7 +552,9 @@ export function ProductsManager() {
 
                     <ProductActionsMenu
                       product={product}
-                      canWriteCatalog={canWriteCatalog}
+                      canUpdate={canUpdate}
+                      canPublish={canPublish}
+                      canDelete={canDelete}
                       canUpdateStock={canUpdateStock}
                       onOpenDetail={handleOpenDetail}
                       onOpenStock={setStockModalProduct}
@@ -713,7 +726,9 @@ export function ProductsManager() {
                       <td className="px-5 py-3.5 text-right">
                         <ProductActionsMenu
                           product={product}
-                          canWriteCatalog={canWriteCatalog}
+                          canUpdate={canUpdate}
+                          canPublish={canPublish}
+                          canDelete={canDelete}
                           canUpdateStock={canUpdateStock}
                           onOpenDetail={handleOpenDetail}
                           onOpenStock={setStockModalProduct}

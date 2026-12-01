@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AlertCircle, Loader2, Truck, X } from "lucide-react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { FormField } from "@/components/common/form-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { useUpdateOrderStatusMutation } from "@/hooks/use-orders";
 import { ApiError } from "@/lib/api/error";
 import { applyApiValidationErrors, zodResolver } from "@/lib/forms/zod";
@@ -53,16 +51,11 @@ function AdvanceStatusBody({
   );
 
   const showTrackingFields = targetStatus === "shipped";
-  const showCodPaidOption =
-    targetStatus === "delivered" &&
-    order.paymentMethod === "cod" &&
-    order.paymentStatus === "pending";
 
   const {
     register,
     handleSubmit,
     setError,
-    control,
     formState: { errors, isSubmitting },
   } = useForm<AdvanceStatusFormValues>({
     resolver: zodResolver(schema),
@@ -70,7 +63,6 @@ function AdvanceStatusBody({
       courierName: order.tracking.courierName ?? "",
       awbNumber: order.tracking.awbNumber ?? "",
       trackingUrl: order.tracking.trackingUrl ?? "",
-      markCodPaid: showCodPaidOption,
     },
   });
 
@@ -90,7 +82,6 @@ function AdvanceStatusBody({
                 trackingUrl: values.trackingUrl.trim() || null,
               }
             : {}),
-          ...(showCodPaidOption ? { markCodPaid: values.markCodPaid } : {}),
         },
       });
       onClose();
@@ -204,37 +195,7 @@ function AdvanceStatusBody({
           </div>
         ) : null}
 
-        {showCodPaidOption ? (
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3">
-            <div className="space-y-0.5">
-              <Label
-                htmlFor="mark-cod-paid"
-                className="text-sm font-medium text-foreground"
-              >
-                Mark COD payment as collected (Paid)
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                Records cash-on-delivery payment as paid along with delivery
-                confirmation.
-              </p>
-            </div>
-            <Controller
-              control={control}
-              name="markCodPaid"
-              render={({ field }) => (
-                <Switch
-                  id="mark-cod-paid"
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={isBusy}
-                  aria-label="Mark COD payment as paid"
-                />
-              )}
-            />
-          </div>
-        ) : null}
-
-        {!showTrackingFields && !showCodPaidOption ? (
+        {!showTrackingFields ? (
           <p className="text-sm text-muted-foreground">
             Confirm this fulfillment update. The order timeline and customer
             status will reflect{" "}

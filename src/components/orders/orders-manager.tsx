@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  FileText,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -33,13 +34,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useOrdersQuery, useOrderSummaryQuery } from "@/hooks/use-orders";
 import { ApiError } from "@/lib/api/error";
-import { MODULE_ROLE_ACCESS } from "@/lib/auth/rbac";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_OPTIONS,
-  PAYMENT_METHOD_LABELS,
-  PAYMENT_METHOD_OPTIONS,
   PAYMENT_STATUS_LABELS,
   PAYMENT_STATUS_OPTIONS,
 } from "@/lib/orders/schemas";
@@ -47,7 +45,6 @@ import type {
   OrderSortBy,
   OrderSortOrder,
   OrderStatus,
-  PaymentMethod,
   PaymentStatus,
 } from "@/types/order";
 import type { PricingCountry } from "@/types/product";
@@ -112,9 +109,16 @@ function toIsoBoundary(dateStr: string, boundary: "start" | "end"): string | und
 }
 
 export function OrdersManager() {
-  const { hasRole } = useAuth();
-  const canRead = hasRole(MODULE_ROLE_ACCESS.orders);
-  const canWrite = hasRole(MODULE_ROLE_ACCESS.payments);
+  const { hasPermission, hasAnyPermission } = useAuth();
+  const canRead = hasPermission("orders:read");
+  const canReadShipping = hasPermission("shipping:read");
+  const canWrite = hasAnyPermission([
+    "orders:status:update",
+    "orders:tracking:update",
+    "orders:payment:update",
+    "orders:cancel",
+    "orders:refund",
+  ]);
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -122,9 +126,7 @@ export function OrdersManager() {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<
     "" | PaymentStatus
   >("");
-  const [paymentMethodFilter, setPaymentMethodFilter] = useState<
-    "" | PaymentMethod
-  >("");
+  const [invoiceFilter, setInvoiceFilter] = useState<"" | "true" | "false">("");
   const [countryFilter, setCountryFilter] = useState<"" | PricingCountry>("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -160,7 +162,8 @@ export function OrdersManager() {
       search: debouncedSearch || undefined,
       status: statusFilter || undefined,
       paymentStatus: paymentStatusFilter || undefined,
-      paymentMethod: paymentMethodFilter || undefined,
+      hasInvoice:
+        invoiceFilter === "" ? undefined : invoiceFilter === "true",
       country: countryFilter || undefined,
       dateFrom: dateFromIso,
       dateTo: dateToIso,
@@ -174,7 +177,8 @@ export function OrdersManager() {
     return (
       <AccessDenied
         title="Orders access restricted"
-        description="Order management is available to Super Admins, Operations Managers, and Support Moderators."
+        description="You need the orders:read permission to view and manage customer orders."
+        requiredPermissions={["orders:read"]}
       />
     );
   }
@@ -191,7 +195,7 @@ export function OrdersManager() {
     debouncedSearch !== "" ||
     statusFilter !== "" ||
     paymentStatusFilter !== "" ||
-    paymentMethodFilter !== "" ||
+    invoiceFilter !== "" ||
     countryFilter !== "" ||
     dateFrom !== "" ||
     dateTo !== "" ||
@@ -202,7 +206,7 @@ export function OrdersManager() {
     setDebouncedSearch("");
     setStatusFilter("");
     setPaymentStatusFilter("");
-    setPaymentMethodFilter("");
+    setInvoiceFilter("");
     setCountryFilter("");
     setDateFrom("");
     setDateTo("");
@@ -229,16 +233,18 @@ export function OrdersManager() {
           </div>
         }
         actions={
-          <Link
-            href="/shipping"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Truck
-              className="size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            Shipping settings
-          </Link>
+          canReadShipping ? (
+            <Link
+              href="/shipping"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Truck
+                className="size-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              Shipping settings
+            </Link>
+          ) : undefined
         }
       />
 
@@ -270,7 +276,7 @@ export function OrdersManager() {
                 type="search"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search order #, customer, phone, AWB, Razorpay ID..."
+                placeholder="Search order #, invoice #, customer, phone, AWB, Razorpay ID..."
                 aria-label="Search orders"
                 className="pl-9 pr-8"
               />
@@ -324,22 +330,19 @@ export function OrdersManager() {
               </Select>
 
               <Select
-                aria-label="Filter by payment method"
-                value={paymentMethodFilter}
+                aria-label="Filter by invoice status"
+                value={invoiceFilter}
                 onChange={(event) => {
-                  setPaymentMethodFilter(
-                    event.target.value as "" | PaymentMethod
+                  setInvoiceFilter(
+                    event.target.value as "" | "true" | "false"
                   );
                   setPage(1);
                 }}
-                className="h-9 w-auto min-w-[132px]"
+                className="h-9 w-auto min-w-[134px]"
               >
-                <option value="">All methods</option>
-                {PAYMENT_METHOD_OPTIONS.map((method) => (
-                  <option key={method} value={method}>
-                    {PAYMENT_METHOD_LABELS[method]}
-                  </option>
-                ))}
+                <option value="">All invoices</option>
+                <option value="true">Invoiced</option>
+                <option value="false">Not invoiced</option>
               </Select>
 
               <Select
@@ -512,6 +515,17 @@ export function OrdersManager() {
                             </span>
                           ) : null}
                         </div>
+                        {order.invoice?.invoiceNumber ? (
+                          <div className="mt-1">
+                            <span className="inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[0.68rem] text-foreground/85">
+                              <FileText
+                                className="size-2.5 text-brand"
+                                aria-hidden="true"
+                              />
+                              {order.invoice.invoiceNumber}
+                            </span>
+                          </div>
+                        ) : null}
                       </td>
 
                       {/* Customer */}
@@ -626,6 +640,18 @@ export function OrdersManager() {
                     <OrderStatusBadge status={order.status} />
                     <PaymentStatusBadge status={order.paymentStatus} />
                     <PaymentMethodBadge method={order.paymentMethod} />
+                    {order.invoice?.invoiceNumber ? (
+                      <Badge
+                        variant="outline"
+                        className="gap-1 font-mono text-[0.68rem]"
+                      >
+                        <FileText
+                          className="size-2.5 text-brand"
+                          aria-hidden="true"
+                        />
+                        {order.invoice.invoiceNumber}
+                      </Badge>
+                    ) : null}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-0.5 text-xs text-muted-foreground">

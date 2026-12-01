@@ -6,12 +6,14 @@ import { usePathname } from "next/navigation";
 import {
   ChevronDown,
   ChevronRight,
+  KeyRound,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   ShieldAlert,
 } from "lucide-react";
+import { ChangePasswordModal } from "@/components/auth/change-password-modal";
 import { LogoutAllDialog } from "@/components/auth/logout-all-dialog";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { getBreadcrumbsForPath } from "@/components/layout/nav-config";
@@ -43,6 +45,7 @@ export function AdminTopbar({
   const pathname = usePathname();
   const { admin } = useAuth();
   const logoutMutation = useLogoutMutation();
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [logoutAllOpen, setLogoutAllOpen] = useState(false);
 
   const breadcrumbs = getBreadcrumbsForPath(pathname);
@@ -179,6 +182,14 @@ export function AdminTopbar({
 
                 <DropdownMenuSeparator />
 
+                <DropdownMenuItem onClick={() => setChangePasswordOpen(true)}>
+                  <KeyRound
+                    className="size-3.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  Change password
+                </DropdownMenuItem>
+
                 <DropdownMenuItem
                   disabled={logoutMutation.isPending}
                   onClick={() => logoutMutation.mutate()}
@@ -203,6 +214,10 @@ export function AdminTopbar({
         </div>
       </header>
 
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        onOpenChange={setChangePasswordOpen}
+      />
       <LogoutAllDialog open={logoutAllOpen} onOpenChange={setLogoutAllOpen} />
     </>
   );

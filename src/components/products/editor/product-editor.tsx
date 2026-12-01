@@ -64,19 +64,7 @@ import {
   SUPPORTED_COUNTRIES,
   type ProductFormValues,
 } from "@/lib/products/schemas";
-import type { AdminRole } from "@/types/api";
 import type { ProductDetail, ProductStatus } from "@/types/product";
-
-const CATALOG_WRITE_ROLES: readonly AdminRole[] = [
-  "super_admin",
-  "catalog_manager",
-];
-
-const STOCK_UPDATE_ROLES: readonly AdminRole[] = [
-  "super_admin",
-  "catalog_manager",
-  "operations_manager",
-];
 
 interface ProductEditorProps {
   mode: "create" | "edit";
@@ -85,10 +73,15 @@ interface ProductEditorProps {
 
 export function ProductEditor({ mode, product }: ProductEditorProps) {
   const router = useRouter();
-  const { hasRole } = useAuth();
-  const canWriteCatalog = hasRole(CATALOG_WRITE_ROLES);
-  const canUpdateStock = hasRole(STOCK_UPDATE_ROLES);
-  const canEdit = canWriteCatalog;
+  const { hasPermission } = useAuth();
+  const canReadCategories = hasPermission("categories:read");
+  const canCreate = hasPermission("products:create");
+  const canUpdate = hasPermission("products:update");
+  const canPublish = hasPermission("products:publish");
+  const canManageMedia = hasPermission("products:media:manage");
+  const canDelete = hasPermission("products:delete");
+  const canUpdateStock = hasPermission("inventory:update");
+  const canEdit = mode === "create" ? canCreate : canUpdate;
 
   const [queuedMediaFiles, setQueuedMediaFiles] = useState<File[]>([]);
   const [queuedCertificateFile, setQueuedCertificateFile] =
@@ -113,7 +106,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showStockModal, setShowStockModal] = useState(false);
 
-  const categoriesTreeQuery = useCategoryTreeQuery({}, true);
+  const categoriesTreeQuery = useCategoryTreeQuery({}, canReadCategories);
   const createMutation = useCreateProductMutation();
   const updateMutation = useUpdateProductMutation();
   const statusMutation = useUpdateProductStatusMutation();
@@ -265,7 +258,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
     });
 
   const handleQuickStatusTransition = async (nextStatus: ProductStatus) => {
-    if (!canEdit || !product) return;
+    if (!canPublish || !product) return;
     setSubmitBanner(null);
     try {
       await statusMutation.mutateAsync({ id: product.id, status: nextStatus });
@@ -331,9 +324,9 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
             </div>
           }
           actions={
-            canEdit ? (
+            canEdit || (mode === "edit" && canDelete) || (canUpdateStock && product) ? (
               <div className="flex flex-wrap items-center gap-2">
-                {mode === "create" ? (
+                {canEdit && mode === "create" ? (
                   <>
                     <Button
                       type="button"
@@ -369,46 +362,51 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
                       Publish product
                     </Button>
                   </>
-                ) : (
+                ) : mode === "edit" ? (
                   <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isSubmitting}
-                      onClick={() => setShowDeleteDialog(true)}
-                      className="h-9 cursor-pointer text-destructive hover:border-destructive/40 hover:bg-destructive-muted hover:text-destructive"
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                      Delete
-                    </Button>
-                    <Button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={submitFormWithStatus(undefined, "save")}
-                      className="h-9 cursor-pointer shadow-[var(--shadow-xs)]"
-                    >
-                      {pendingAction === "save" ? (
-                        <Loader2
-                          className="size-4 animate-spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Save className="size-4" aria-hidden="true" />
-                      )}
-                      Save changes
-                    </Button>
+                    {!canEdit && canUpdateStock && product ? (
+                      <Button
+                        type="button"
+                        onClick={() => setShowStockModal(true)}
+                        className="h-9 cursor-pointer shadow-[var(--shadow-xs)]"
+                      >
+                        <Boxes className="size-4" aria-hidden="true" />
+                        Update stock
+                      </Button>
+                    ) : null}
+                    {canDelete ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isSubmitting}
+                        onClick={() => setShowDeleteDialog(true)}
+                        className="h-9 cursor-pointer text-destructive hover:border-destructive/40 hover:bg-destructive-muted hover:text-destructive"
+                      >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                        Delete
+                      </Button>
+                    ) : null}
+                    {canEdit ? (
+                      <Button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={submitFormWithStatus(undefined, "save")}
+                        className="h-9 cursor-pointer shadow-[var(--shadow-xs)]"
+                      >
+                        {pendingAction === "save" ? (
+                          <Loader2
+                            className="size-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Save className="size-4" aria-hidden="true" />
+                        )}
+                        Save changes
+                      </Button>
+                    ) : null}
                   </>
-                )}
+                ) : null}
               </div>
-            ) : canUpdateStock && product ? (
-              <Button
-                type="button"
-                onClick={() => setShowStockModal(true)}
-                className="h-9 cursor-pointer shadow-[var(--shadow-xs)]"
-              >
-                <Boxes className="size-4" aria-hidden="true" />
-                Update stock
-              </Button>
             ) : undefined
           }
         />
@@ -549,7 +547,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
             savedMedia={product?.media}
             queuedFiles={queuedMediaFiles}
             onQueuedFilesChange={setQueuedMediaFiles}
-            canEdit={canEdit}
+            canEdit={mode === "create" ? canCreate : canManageMedia}
           />
 
           {/* 4. Specifications & Attributes */}
@@ -649,7 +647,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
             }
             queuedFile={queuedCertificateFile}
             onQueuedFileChange={setQueuedCertificateFile}
-            canEdit={canEdit}
+            canEdit={mode === "create" ? canCreate : canManageMedia}
           />
 
           {/* 7. Shipping & Package Dimensions */}
@@ -860,7 +858,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
               </div>
 
               {/* Status Actions (Edit Mode) */}
-              {mode === "edit" && product && canEdit ? (
+              {mode === "edit" && product && canPublish ? (
                 <div className="space-y-2">
                   {product.status !== "active" ? (
                     <Button

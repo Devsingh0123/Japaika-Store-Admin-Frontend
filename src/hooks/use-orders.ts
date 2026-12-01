@@ -10,9 +10,13 @@ import { toast } from "sonner";
 import { ApiError } from "@/lib/api/error";
 import {
   cancelOrder,
+  downloadBlobFile,
+  fetchOrderInvoicePdf,
   getOrderById,
+  getOrderInvoice,
   getOrderSummary,
   listOrders,
+  openBlobInNewTab,
   refundOrder,
   syncOrderPayment,
   updateOrderPaymentStatus,
@@ -61,6 +65,55 @@ export function useOrderDetailQuery(idOrNumber: string, enabled = true) {
     queryKey: [...ORDERS_QUERY_KEY, "detail", idOrNumber],
     queryFn: () => getOrderById(idOrNumber),
     enabled: Boolean(idOrNumber) && enabled,
+  });
+}
+
+export function useOrderInvoiceQuery(idOrNumber: string, enabled = false) {
+  return useQuery({
+    queryKey: [...ORDERS_QUERY_KEY, "invoice", idOrNumber],
+    queryFn: () => getOrderInvoice(idOrNumber),
+    enabled: Boolean(idOrNumber) && enabled,
+  });
+}
+
+export function useOrderInvoicePdfMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      disposition = "attachment",
+      fallbackFilename,
+    }: {
+      orderId: string;
+      disposition?: "attachment" | "inline";
+      fallbackFilename?: string;
+    }) => {
+      const result = await fetchOrderInvoicePdf(
+        orderId,
+        disposition,
+        fallbackFilename
+      );
+      if (disposition === "inline") {
+        openBlobInNewTab(result.blob);
+      } else {
+        downloadBlobFile(result.blob, result.filename);
+      }
+      return { ...result, disposition };
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+      if (result.disposition === "attachment") {
+        toast.success(`Downloaded ${result.filename}`);
+      }
+    },
+    onError: (error: unknown) => {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : "Unable to load invoice PDF right now.";
+      toast.error(message);
+    },
   });
 }
 

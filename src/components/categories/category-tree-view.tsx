@@ -11,7 +11,9 @@ import type { Category } from "@/types/category";
 
 interface CategoryTreeViewProps {
   items: Category[];
-  canWrite: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
   togglingId: string | null;
   onEdit: (category: Category) => void;
   onDelete: (category: Category) => void;
@@ -21,13 +23,16 @@ interface CategoryTreeViewProps {
 
 export function CategoryTreeView({
   items,
-  canWrite,
+  canCreate,
+  canUpdate,
+  canDelete,
   togglingId,
   onEdit,
   onDelete,
   onAddSubcategory,
   onToggleStatus,
 }: CategoryTreeViewProps) {
+  const hasAnyAction = canCreate || canUpdate || canDelete;
   return (
     <div className="divide-y divide-border">
       {items.map((root) => {
@@ -68,7 +73,7 @@ export function CategoryTreeView({
               </div>
 
               <div className="flex items-center gap-3">
-                {canWrite ? (
+                {canUpdate ? (
                   <div className="flex items-center gap-2">
                     <Switch
                       checked={root.isActive}
@@ -89,21 +94,26 @@ export function CategoryTreeView({
                   />
                 )}
 
-                {canWrite ? (
+                {hasAnyAction ? (
                   <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onAddSubcategory(root.id)}
-                      className="hidden cursor-pointer sm:inline-flex"
-                    >
-                      <FolderPlus className="size-3.5" aria-hidden="true" />
-                      Add subcategory
-                    </Button>
+                    {canCreate ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onAddSubcategory(root.id)}
+                        className="hidden cursor-pointer sm:inline-flex"
+                      >
+                        <FolderPlus className="size-3.5" aria-hidden="true" />
+                        Add subcategory
+                      </Button>
+                    ) : null}
 
                     <CategoryActionsMenu
                       category={root}
+                      canCreate={canCreate}
+                      canUpdate={canUpdate}
+                      canDelete={canDelete}
                       onEdit={onEdit}
                       onAddSubcategory={onAddSubcategory}
                       onToggleStatus={onToggleStatus}
@@ -149,7 +159,7 @@ export function CategoryTreeView({
                           Sort {sub.sortOrder}
                         </span>
 
-                        {canWrite ? (
+                        {canUpdate ? (
                           <Switch
                             checked={sub.isActive}
                             disabled={isSubToggling}
@@ -165,9 +175,12 @@ export function CategoryTreeView({
                           />
                         )}
 
-                        {canWrite ? (
+                        {canUpdate || canDelete ? (
                           <CategoryActionsMenu
                             category={sub}
+                            canCreate={false}
+                            canUpdate={canUpdate}
+                            canDelete={canDelete}
                             onEdit={onEdit}
                             onToggleStatus={onToggleStatus}
                             onDelete={onDelete}
@@ -181,7 +194,7 @@ export function CategoryTreeView({
             ) : (
               <div className="mt-2.5 ml-5 flex items-center gap-2 border-l border-border pl-4 text-xs text-muted-foreground sm:ml-6 sm:pl-5">
                 <span>No subcategories yet.</span>
-                {canWrite ? (
+                {canCreate ? (
                   <button
                     type="button"
                     onClick={() => onAddSubcategory(root.id)}

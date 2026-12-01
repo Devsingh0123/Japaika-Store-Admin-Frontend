@@ -1,57 +1,104 @@
 import type { AdminRole } from "@/types/api";
-import type { AdminUser } from "@/types/auth";
+import type { AdminUser, PermissionKey } from "@/types/auth";
 
 export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
   super_admin: "Super Admin",
-  catalog_manager: "Catalog Manager",
-  operations_manager: "Operations Manager",
-  support_moderator: "Support Moderator",
+  admin: "Admin",
+  employee: "Employee",
 };
 
 export const ADMIN_ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
   super_admin:
-    "Full platform governance, store settings, admin accounts, and audit logs.",
-  catalog_manager:
-    "Categories, products, variants, astrology attributes, media, pricing, banners, and coupons.",
-  operations_manager:
-    "Order fulfillment, shipping and AWB tracking, inventory adjustments, cancellations, returns, and refunds.",
-  support_moderator:
-    "Customer directory, order inquiry lookup, and product review moderation.",
+    "Unrestricted platform governance, admin accounts, permissions, and full store operations.",
+  admin:
+    "Delegated administrator governed strictly by explicitly assigned module permissions.",
+  employee:
+    "Operational team member governed strictly by explicitly assigned task permissions.",
 };
 
 export type AdminModuleKey =
   | "dashboard"
-  | "catalog"
+  | "categories"
+  | "products"
   | "inventory"
-  | "orders"
-  | "payments"
-  | "shipping"
+  | "banners"
   | "coupons"
-  | "customers"
-  | "reviews"
-  | "audit_logs"
-  | "admin_accounts"
-  | "settings";
+  | "shipping"
+  | "orders"
+  | "invoices"
+  | "payments"
+  | "admin_accounts";
 
-export const MODULE_ROLE_ACCESS: Record<AdminModuleKey, readonly AdminRole[]> =
+export interface ModulePermissionRule {
+  roles?: readonly AdminRole[];
+  anyPermissions?: readonly PermissionKey[];
+}
+
+export const MODULE_ACCESS_RULES: Record<AdminModuleKey, ModulePermissionRule> =
   {
-    dashboard: [
-      "super_admin",
-      "catalog_manager",
-      "operations_manager",
-      "support_moderator",
-    ],
-    catalog: ["super_admin", "catalog_manager"],
-    inventory: ["super_admin", "catalog_manager", "operations_manager"],
-    orders: ["super_admin", "operations_manager", "support_moderator"],
-    payments: ["super_admin", "operations_manager"],
-    shipping: ["super_admin", "operations_manager"],
-    coupons: ["super_admin", "catalog_manager"],
-    customers: ["super_admin", "operations_manager", "support_moderator"],
-    reviews: ["super_admin", "support_moderator"],
-    audit_logs: ["super_admin"],
-    admin_accounts: ["super_admin"],
-    settings: ["super_admin"],
+    dashboard: {
+      roles: ["super_admin", "admin", "employee"],
+    },
+    categories: {
+      anyPermissions: [
+        "categories:read",
+        "categories:create",
+        "categories:update",
+        "categories:delete",
+      ],
+    },
+    products: {
+      anyPermissions: [
+        "products:read",
+        "products:create",
+        "products:update",
+        "products:publish",
+        "products:media:manage",
+        "products:delete",
+      ],
+    },
+    inventory: {
+      anyPermissions: ["inventory:update"],
+    },
+    banners: {
+      anyPermissions: [
+        "banners:read",
+        "banners:create",
+        "banners:update",
+        "banners:delete",
+      ],
+    },
+    coupons: {
+      anyPermissions: [
+        "coupons:read",
+        "coupons:create",
+        "coupons:update",
+        "coupons:delete",
+      ],
+    },
+    shipping: {
+      anyPermissions: ["shipping:read", "shipping:update"],
+    },
+    orders: {
+      anyPermissions: [
+        "orders:read",
+        "orders:invoice:read",
+        "orders:status:update",
+        "orders:tracking:update",
+        "orders:payment:update",
+        "orders:cancel",
+        "orders:refund",
+      ],
+    },
+    invoices: {
+      anyPermissions: ["orders:invoice:read"],
+    },
+    payments: {
+      anyPermissions: ["orders:payment:update", "orders:refund"],
+    },
+    admin_accounts: {
+      roles: ["super_admin"],
+    },
   };
 
 export function hasAnyRole(
@@ -69,6 +116,78 @@ export function hasRole(
   allowedRoles: readonly AdminRole[]
 ): boolean {
   return hasAnyRole(admin?.role, allowedRoles);
+}
+
+export function isSuperAdmin(
+  admin: Pick<AdminUser, "role"> | null | undefined
+): boolean {
+  return admin?.role === "super_admin";
+}
+
+export function hasPermission(
+  admin: Pick<AdminUser, "role" | "permissions" | "status"> | null | undefined,
+  permission: PermissionKey
+): boolean {
+  if (!admin || admin.status !== "active") {
+    return false;
+  }
+  if (admin.role === "super_admin") {
+    return true;
+  }
+  return Array.isArray(admin.permissions)
+    ? admin.permissions.includes(permission)
+    : false;
+}
+
+export function hasAnyPermission(
+  admin: Pick<AdminUser, "role" | "permissions" | "status"> | null | undefined,
+  permissions: readonly PermissionKey[]
+): boolean {
+  if (!admin || admin.status !== "active") {
+    return false;
+  }
+  if (admin.role === "super_admin") {
+    return true;
+  }
+  if (permissions.length === 0) {
+    return true;
+  }
+  const granted = new Set(admin.permissions ?? []);
+  return permissions.some((key) => granted.has(key));
+}
+
+export function hasAllPermissions(
+  admin: Pick<AdminUser, "role" | "permissions" | "status"> | null | undefined,
+  permissions: readonly PermissionKey[]
+): boolean {
+  if (!admin || admin.status !== "active") {
+    return false;
+  }
+  if (admin.role === "super_admin") {
+    return true;
+  }
+  const granted = new Set(admin.permissions ?? []);
+  return permissions.every((key) => granted.has(key));
+}
+
+export function canAccessModule(
+  admin: Pick<AdminUser, "role" | "permissions" | "status"> | null | undefined,
+  moduleKey: AdminModuleKey
+): boolean {
+  if (!admin || admin.status !== "active") {
+    return false;
+  }
+  if (admin.role === "super_admin") {
+    return true;
+  }
+  const rule = MODULE_ACCESS_RULES[moduleKey];
+  if (rule.roles && !hasRole(admin, rule.roles)) {
+    return false;
+  }
+  if (rule.anyPermissions && !hasAnyPermission(admin, rule.anyPermissions)) {
+    return false;
+  }
+  return true;
 }
 
 /**
