@@ -252,6 +252,33 @@ export const DEFAULT_PERMISSION_MODULES: readonly PermissionModuleGroup[] = [
       },
     ],
   },
+  {
+    module: "users",
+    moduleLabel: "Customer Management",
+    permissions: [
+      {
+        key: "users:read",
+        label: "View Customers",
+        description:
+          "View customer accounts, summary metrics, saved addresses, order history, and active session counts.",
+        requires: [],
+      },
+      {
+        key: "users:update",
+        label: "Edit Customers",
+        description:
+          "Update editable customer contact details such as full name and phone number.",
+        requires: ["users:read"],
+      },
+      {
+        key: "users:block",
+        label: "Block & Unblock Customers",
+        description:
+          "Suspend or reactivate customer accounts and immediately revoke active sessions and pending OTPs.",
+        requires: ["users:read"],
+      },
+    ],
+  },
 ] as const;
 
 export const PERMISSION_PRESETS: readonly {
@@ -270,6 +297,7 @@ export const PERMISSION_PRESETS: readonly {
       "shipping:read",
       "orders:read",
       "orders:invoice:read",
+      "users:read",
     ],
   },
   {
@@ -312,6 +340,17 @@ export const PERMISSION_PRESETS: readonly {
       "orders:payment:update",
       "orders:cancel",
       "orders:refund",
+    ],
+  },
+  {
+    id: "customer_support",
+    label: "Customer Support",
+    keys: [
+      "users:read",
+      "users:update",
+      "users:block",
+      "orders:read",
+      "orders:invoice:read",
     ],
   },
 ];

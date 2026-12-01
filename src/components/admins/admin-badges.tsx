@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { ADMIN_ROLE_LABELS } from "@/lib/auth/rbac";
 import type { AdminAccountStatus, AdminRole } from "@/types/api";
+import { PERMISSION_KEYS } from "@/types/auth";
 
 export function AdminRoleBadge({ role }: { role: AdminRole }) {
   const label = ADMIN_ROLE_LABELS[role] ?? role;
@@ -46,7 +47,7 @@ export function AdminStatusBadge({ status }: { status: AdminAccountStatus }) {
 export function AdminPermissionsBadge({
   role,
   count,
-  totalCatalogCount = 28,
+  totalCatalogCount = PERMISSION_KEYS.length,
 }: {
   role: AdminRole;
   count: number;

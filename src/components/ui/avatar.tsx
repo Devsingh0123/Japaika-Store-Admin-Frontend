@@ -1,16 +1,10 @@
 import type { ComponentProps } from "react";
+import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface AvatarProps extends ComponentProps<"span"> {
   name: string;
   size?: "sm" | "md";
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "A";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function Avatar({ name, size = "md", className, ...props }: AvatarProps) {
@@ -25,7 +19,7 @@ function Avatar({ name, size = "md", className, ...props }: AvatarProps) {
       )}
       {...props}
     >
-      {getInitials(name)}
+      {getInitials(name, "A")}
     </span>
   );
 }

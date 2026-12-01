@@ -51,21 +51,14 @@ import {
 import { ApiError } from "@/lib/api/error";
 import { DEFAULT_PERMISSION_MODULES } from "@/lib/auth/permissions";
 import { ADMIN_ROLE_LABELS } from "@/lib/auth/rbac";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, getInitials } from "@/lib/format";
 import type { AdminAccount } from "@/types/admin";
 import {
   ADMIN_ROLES,
   type AdminAccountStatus,
   type AdminRole,
 } from "@/types/api";
-import type { PermissionKey } from "@/types/auth";
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "AD";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
+import { PERMISSION_KEYS, type PermissionKey } from "@/types/auth";
 
 function AdminsSkeleton() {
   return (
@@ -155,7 +148,8 @@ export function AdminsManager() {
 
   const modules =
     permissionsCatalogQuery.data?.modules ?? DEFAULT_PERMISSION_MODULES;
-  const totalCatalogCount = permissionsCatalogQuery.data?.keys.length ?? 28;
+  const totalCatalogCount =
+    permissionsCatalogQuery.data?.keys.length ?? PERMISSION_KEYS.length;
   const items = adminsQuery.data?.items ?? [];
   const pagination = adminsQuery.data?.pagination ?? {
     page,
@@ -194,7 +188,7 @@ export function AdminsManager() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Admin Users"
+        title="Admin Management"
         count={pagination.totalItems}
         description="Create portal accounts, assign three-tier roles, and configure explicit per-action permissions with session governance."
         badge={

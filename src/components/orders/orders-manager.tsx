@@ -34,7 +34,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { useOrdersQuery, useOrderSummaryQuery } from "@/hooks/use-orders";
 import { ApiError } from "@/lib/api/error";
-import { formatCurrency, formatDateTime } from "@/lib/format";
+import {
+  formatCurrency,
+  formatDateTime,
+  toUtcDateBoundaryIso,
+} from "@/lib/format";
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_OPTIONS,
@@ -101,17 +105,18 @@ function OrdersSkeleton() {
   );
 }
 
-function toIsoBoundary(dateStr: string, boundary: "start" | "end"): string | undefined {
-  if (!dateStr) return undefined;
-  return boundary === "start"
-    ? `${dateStr}T00:00:00.000Z`
-    : `${dateStr}T23:59:59.999Z`;
-}
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export function OrdersManager() {
+export function OrdersManager({
+  initialUserId,
+}: {
+  initialUserId?: string;
+} = {}) {
   const { hasPermission, hasAnyPermission } = useAuth();
   const canRead = hasPermission("orders:read");
   const canReadShipping = hasPermission("shipping:read");
+  const canReadUsers = hasPermission("users:read");
   const canWrite = hasAnyPermission([
     "orders:status:update",
     "orders:tracking:update",
@@ -120,8 +125,14 @@ export function OrdersManager() {
     "orders:refund",
   ]);
 
+  const normalizedInitialUserId =
+    initialUserId && UUID_REGEX.test(initialUserId.trim())
+      ? initialUserId.trim()
+      : "";
+
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [userIdFilter, setUserIdFilter] = useState(normalizedInitialUserId);
   const [statusFilter, setStatusFilter] = useState<"" | OrderStatus>("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<
     "" | PaymentStatus
@@ -143,8 +154,8 @@ export function OrdersManager() {
   }, [searchInput]);
 
   const activeSort = ORDER_SORT_PRESETS[sortPreset];
-  const dateFromIso = toIsoBoundary(dateFrom, "start");
-  const dateToIso = toIsoBoundary(dateTo, "end");
+  const dateFromIso = toUtcDateBoundaryIso(dateFrom, "start");
+  const dateToIso = toUtcDateBoundaryIso(dateTo, "end");
 
   const summaryQuery = useOrderSummaryQuery(
     {
@@ -160,6 +171,7 @@ export function OrdersManager() {
       page,
       limit,
       search: debouncedSearch || undefined,
+      userId: userIdFilter || undefined,
       status: statusFilter || undefined,
       paymentStatus: paymentStatusFilter || undefined,
       hasInvoice:
@@ -193,6 +205,7 @@ export function OrdersManager() {
 
   const hasActiveFilters =
     debouncedSearch !== "" ||
+    userIdFilter !== "" ||
     statusFilter !== "" ||
     paymentStatusFilter !== "" ||
     invoiceFilter !== "" ||
@@ -204,6 +217,7 @@ export function OrdersManager() {
   const handleResetFilters = () => {
     setSearchInput("");
     setDebouncedSearch("");
+    setUserIdFilter("");
     setStatusFilter("");
     setPaymentStatusFilter("");
     setInvoiceFilter("");
@@ -420,6 +434,38 @@ export function OrdersManager() {
               ) : null}
             </div>
           </div>
+
+          {userIdFilter ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand-muted/35 px-3 py-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-foreground">
+                  Filtered by customer ID:
+                </span>
+                <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.7rem] text-foreground">
+                  {userIdFilter}
+                </code>
+                {canReadUsers ? (
+                  <Link
+                    href={`/users/${userIdFilter}`}
+                    className="font-medium text-brand hover:underline"
+                  >
+                    View user profile
+                  </Link>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserIdFilter("");
+                  setPage(1);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:bg-card hover:text-foreground"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+                Clear customer filter
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {/* Content States */}

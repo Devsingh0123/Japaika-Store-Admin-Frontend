@@ -29,6 +29,9 @@ export const PERMISSION_KEYS = [
   "orders:payment:update",
   "orders:cancel",
   "orders:refund",
+  "users:read",
+  "users:update",
+  "users:block",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];

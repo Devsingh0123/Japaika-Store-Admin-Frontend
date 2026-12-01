@@ -194,6 +194,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const canUpdatePayment = hasPermission("orders:payment:update");
   const canCancelOrder = hasPermission("orders:cancel");
   const canRefundOrder = hasPermission("orders:refund");
+  const canReadUsers = hasPermission("users:read");
   const hasAnyOrderWrite =
     canUpdateStatus ||
     canUpdateTracking ||
@@ -798,12 +799,30 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                 <User className="size-4 text-brand" aria-hidden="true" />
                 Customer &amp; delivery
               </CardTitle>
+              {canReadUsers && order.customer?.id ? (
+                <Link
+                  href={`/users/${order.customer.id}`}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+                >
+                  View profile
+                  <ExternalLink className="size-3" aria-hidden="true" />
+                </Link>
+              ) : null}
             </CardHeader>
             <CardContent className="space-y-4 py-4 text-sm">
               <div className="space-y-1">
-                <p className="font-semibold text-foreground">
-                  {order.customer?.fullName || "Guest customer"}
-                </p>
+                {canReadUsers && order.customer?.id ? (
+                  <Link
+                    href={`/users/${order.customer.id}`}
+                    className="font-semibold text-foreground hover:text-brand hover:underline"
+                  >
+                    {order.customer.fullName || "Storefront customer"}
+                  </Link>
+                ) : (
+                  <p className="font-semibold text-foreground">
+                    {order.customer?.fullName || "Guest customer"}
+                  </p>
+                )}
                 {order.customer?.email ? (
                   <p className="break-all text-xs text-muted-foreground">
                     {order.customer.email}

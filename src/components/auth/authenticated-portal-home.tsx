@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   ShieldOff,
   ShoppingBag,
+  Users,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -111,9 +112,17 @@ const ACCESS_DIRECTORY: readonly {
     href: "/shipping",
   },
   {
+    id: "users",
+    key: "users",
+    label: "Users & Customer Accounts",
+    description:
+      "Inspect customer profiles, saved delivery addresses, multi-currency order history, and account block status.",
+    href: "/users",
+  },
+  {
     id: "admin_accounts",
     key: "admin_accounts",
-    label: "Admin Users & Permissions",
+    label: "Admin Management & Permissions",
     description:
       "Create and manage Super Admin, Admin, and Employee accounts, explicit permissions, sessions, and resets.",
     href: "/admins",
@@ -138,6 +147,7 @@ export function AuthenticatedPortalHome() {
   const canBrowseProducts = hasPermission("products:read");
   const canBrowseCategories = hasPermission("categories:read");
   const canBrowseOrders = hasPermission("orders:read");
+  const canBrowseUsers = hasPermission("users:read");
 
   return (
     <div className="space-y-6">
@@ -181,6 +191,18 @@ export function AuthenticatedPortalHome() {
                   aria-hidden="true"
                 />
                 Orders
+              </Link>
+            ) : null}
+            {canBrowseUsers ? (
+              <Link
+                href="/users"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Users
+                  className="size-4 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                Users
               </Link>
             ) : null}
             {canBrowseProducts ? (

@@ -17,10 +17,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useChangePasswordMutation } from "@/hooks/use-auth";
+import {
+  PASSWORD_COMPLEXITY_REGEX,
+  PASSWORD_REQUIREMENTS_HINT,
+} from "@/lib/admins/schemas";
 import { ApiError } from "@/lib/api/error";
 import { applyApiValidationErrors, zodResolver } from "@/lib/forms/zod";
-
-const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,128}$/;
 
 const changePasswordSchema = z
   .object({
@@ -32,10 +34,7 @@ const changePasswordSchema = z
       .string()
       .min(8, "New password must be at least 8 characters.")
       .max(128, "Password must not exceed 128 characters.")
-      .regex(
-        PASSWORD_COMPLEXITY_REGEX,
-        "Include at least one uppercase letter, one lowercase letter, and one number."
-      ),
+      .regex(PASSWORD_COMPLEXITY_REGEX, PASSWORD_REQUIREMENTS_HINT),
     confirmPassword: z.string().min(1, "Please confirm your new password."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

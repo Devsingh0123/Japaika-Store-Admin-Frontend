@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   TicketPercent,
   Truck,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 import { MODULE_ACCESS_RULES } from "@/lib/auth/rbac";
@@ -80,10 +81,16 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         anyPermissions: MODULE_ACCESS_RULES.orders.anyPermissions,
       },
       {
-        label: "Shipping",
+        label: "Shipping Setting",
         href: "/shipping",
         icon: Truck,
         anyPermissions: MODULE_ACCESS_RULES.shipping.anyPermissions,
+      },
+      {
+        label: "Users",
+        href: "/users",
+        icon: Users,
+        anyPermissions: MODULE_ACCESS_RULES.users.anyPermissions,
       },
     ],
   },
@@ -92,7 +99,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     label: "Governance",
     items: [
       {
-        label: "Admin Users",
+        label: "Admin Management",
         href: "/admins",
         icon: ShieldCheck,
         allowedRoles: MODULE_ACCESS_RULES.admin_accounts.roles,
@@ -173,14 +180,29 @@ export function getBreadcrumbsForPath(pathname: string): BreadcrumbSegment[] {
   if (pathname === "/shipping" || pathname.startsWith("/shipping/")) {
     return [
       { label: "Operations" },
-      { label: "Shipping", href: "/shipping" },
+      { label: "Shipping Setting", href: "/shipping" },
+    ];
+  }
+
+  if (pathname === "/users") {
+    return [
+      { label: "Operations" },
+      { label: "Users", href: "/users" },
+    ];
+  }
+
+  if (pathname.startsWith("/users/")) {
+    return [
+      { label: "Operations" },
+      { label: "Users", href: "/users" },
+      { label: "User details" },
     ];
   }
 
   if (pathname === "/admins" || pathname.startsWith("/admins/")) {
     return [
       { label: "Governance" },
-      { label: "Admin Users", href: "/admins" },
+      { label: "Admin Management", href: "/admins" },
     ];
   }
 

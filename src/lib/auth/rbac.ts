@@ -27,6 +27,7 @@ export type AdminModuleKey =
   | "orders"
   | "invoices"
   | "payments"
+  | "users"
   | "admin_accounts";
 
 export interface ModulePermissionRule {
@@ -95,6 +96,9 @@ export const MODULE_ACCESS_RULES: Record<AdminModuleKey, ModulePermissionRule> =
     },
     payments: {
       anyPermissions: ["orders:payment:update", "orders:refund"],
+    },
+    users: {
+      anyPermissions: ["users:read", "users:update", "users:block"],
     },
     admin_accounts: {
       roles: ["super_admin"],

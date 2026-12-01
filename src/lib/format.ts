@@ -111,3 +111,32 @@ export function fromDateTimeLocalValue(localValue: string): string | null {
 
   return date.toISOString();
 }
+
+export function getInitials(
+  name: string | null | undefined,
+  fallback = "NA"
+): string {
+  if (!name) {
+    return fallback;
+  }
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return fallback;
+  }
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
+}
+
+export function toUtcDateBoundaryIso(
+  dateStr: string,
+  boundary: "start" | "end"
+): string | undefined {
+  if (!dateStr) {
+    return undefined;
+  }
+  return boundary === "start"
+    ? `${dateStr}T00:00:00.000Z`
+    : `${dateStr}T23:59:59.999Z`;
+}

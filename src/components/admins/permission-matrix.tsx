@@ -28,7 +28,11 @@ export function PermissionMatrix({
   modules = DEFAULT_PERMISSION_MODULES,
   disabled = false,
 }: PermissionMatrixProps) {
-  const totalCount = PERMISSION_KEYS.length;
+  const allModuleKeys = modules.flatMap((mod) =>
+    mod.permissions.map((perm) => perm.key)
+  );
+  const totalCount =
+    allModuleKeys.length > 0 ? allModuleKeys.length : PERMISSION_KEYS.length;
 
   if (role === "super_admin") {
     return (
@@ -45,7 +49,7 @@ export function PermissionMatrix({
             <p className="text-xs leading-5 text-muted-foreground">
               Super Admin accounts automatically hold full platform governance
               and bypass all {totalCount} module permission checks, including
-              Admin Users management. Granular permissions cannot be assigned or
+              Admin Management. Granular permissions cannot be assigned or
               restricted on a Super Admin.
             </p>
           </div>
@@ -85,7 +89,9 @@ export function PermissionMatrix({
 
   const handleSelectAll = () => {
     if (disabled) return;
-    onChange([...PERMISSION_KEYS]);
+    onChange(
+      allModuleKeys.length > 0 ? [...allModuleKeys] : [...PERMISSION_KEYS]
+    );
   };
 
   const handleClearAll = () => {

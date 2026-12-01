@@ -7,6 +7,11 @@ export const metadata: Metadata = {
     "Monitor storefront orders, advance fulfillment states, attach courier AWB tracking, reconcile payments, and process refunds.",
 };
 
-export default function OrdersPage() {
-  return <OrdersManager />;
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ userId?: string }>;
+}) {
+  const { userId } = await searchParams;
+  return <OrdersManager initialUserId={userId} />;
 }
