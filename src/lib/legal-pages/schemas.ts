@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  countWordsFromPlainText,
+  extractPlainTextFromHtml,
+  validateSafeRichTextHref,
+} from "@/lib/rich-text";
 import type {
   CreateLegalPageInput,
   LegalPageDetail,
@@ -7,6 +12,12 @@ import type {
   LegalPageStatus,
   UpdateLegalPageInput,
 } from "@/types/legal-page";
+
+export {
+  countWordsFromPlainText,
+  extractPlainTextFromHtml,
+  validateSafeRichTextHref as validateSafeLegalHref,
+};
 
 export const MAX_LEGAL_CONTENT_LENGTH = 200000;
 export const RECOMMENDED_MAX_JSON_BYTES = 95000;
@@ -61,53 +72,6 @@ export const LEGAL_PAGE_SORT_PRESETS: Record<
     sortOrder: "asc",
   },
 };
-
-export function validateSafeLegalHref(rawHref: string): string | null {
-  const trimmed = rawHref.trim();
-  if (!trimmed || /[\x00-\x1F\x7F]/.test(trimmed)) {
-    return null;
-  }
-
-  if (
-    (trimmed.startsWith("/") && !trimmed.startsWith("//")) ||
-    trimmed.startsWith("#")
-  ) {
-    return trimmed;
-  }
-
-  try {
-    const parsed = new URL(trimmed);
-    if (["http:", "https:", "mailto:", "tel:"].includes(parsed.protocol)) {
-      return trimmed;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
-export function extractPlainTextFromHtml(html: string): string {
-  if (!html) return "";
-  const withBreaks = html
-    .replace(/<\s*br\s*\/?>/gi, " ")
-    .replace(/<\/\s*(p|h[1-6]|li|blockquote|pre|tr|th|td)\s*>/gi, " ");
-  const stripped = withBreaks.replace(/<[^>]+>/g, "");
-  return stripped
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export function countWordsFromPlainText(plainText: string): number {
-  if (!plainText) return 0;
-  return plainText.split(/\s+/).filter(Boolean).length;
-}
 
 export const legalPageFormSchema = z
   .object({

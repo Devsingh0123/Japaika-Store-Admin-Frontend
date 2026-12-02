@@ -1,19 +1,19 @@
-.legal-prose {
+.rich-prose {
   color: var(--foreground);
   font-size: 0.9375rem;
   line-height: 1.7;
   word-break: break-word;
 }
 
-.legal-prose > *:first-child {
+.rich-prose > *:first-child {
   margin-top: 0;
 }
 
-.legal-prose > *:last-child {
+.rich-prose > *:last-child {
   margin-bottom: 0;
 }
 
-.legal-prose h1 {
+.rich-prose h1 {
   margin: 1.5rem 0 0.75rem;
   font-size: 1.5rem;
   font-weight: 700;
@@ -21,7 +21,7 @@
   letter-spacing: -0.02em;
 }
 
-.legal-prose h2 {
+.rich-prose h2 {
   margin: 1.35rem 0 0.6rem;
   font-size: 1.25rem;
   font-weight: 650;
@@ -29,48 +29,48 @@
   letter-spacing: -0.015em;
 }
 
-.legal-prose h3 {
+.rich-prose h3 {
   margin: 1.15rem 0 0.5rem;
   font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.35;
 }
 
-.legal-prose h4,
-.legal-prose h5,
-.legal-prose h6 {
+.rich-prose h4,
+.rich-prose h5,
+.rich-prose h6 {
   margin: 1rem 0 0.4rem;
   font-size: 0.95rem;
   font-weight: 600;
 }
 
-.legal-prose p {
+.rich-prose p {
   margin: 0.65rem 0;
 }
 
-.legal-prose ul,
-.legal-prose ol {
+.rich-prose ul,
+.rich-prose ol {
   margin: 0.75rem 0;
   padding-left: 1.5rem;
 }
 
-.legal-prose ul {
+.rich-prose ul {
   list-style-type: disc;
 }
 
-.legal-prose ol {
+.rich-prose ol {
   list-style-type: decimal;
 }
 
-.legal-prose li {
+.rich-prose li {
   margin: 0.25rem 0;
 }
 
-.legal-prose li > p {
+.rich-prose li > p {
   margin: 0.15rem 0;
 }
 
-.legal-prose blockquote {
+.rich-prose blockquote {
   margin: 1rem 0;
   border-left: 3px solid var(--brand);
   background-color: color-mix(in oklch, var(--muted) 45%, transparent);
@@ -79,20 +79,20 @@
   color: var(--muted-foreground);
 }
 
-.legal-prose a {
+.rich-prose a {
   color: var(--brand);
   text-decoration: underline;
   text-underline-offset: 3px;
   font-weight: 500;
 }
 
-.legal-prose hr {
+.rich-prose hr {
   margin: 1.5rem 0;
   border: 0;
   border-top: 1px solid var(--border);
 }
 
-.legal-prose code {
+.rich-prose code {
   font-family: var(--font-app-mono);
   font-size: 0.84em;
   background-color: var(--muted);
@@ -100,7 +100,7 @@
   border-radius: 0.25rem;
 }
 
-.legal-prose pre {
+.rich-prose pre {
   margin: 1rem 0;
   overflow-x: auto;
   border-radius: 0.5rem;
@@ -112,21 +112,21 @@
   line-height: 1.6;
 }
 
-.legal-prose pre code {
+.rich-prose pre code {
   background: transparent;
   padding: 0;
   font-size: inherit;
 }
 
-.legal-prose table {
+.rich-prose table {
   width: 100%;
   margin: 1rem 0;
   border-collapse: collapse;
   font-size: 0.875rem;
 }
 
-.legal-prose th,
-.legal-prose td {
+.rich-prose th,
+.rich-prose td {
   position: relative;
   border: 1px solid var(--border-strong);
   padding: 0.5rem 0.75rem;
@@ -135,17 +135,17 @@
   min-width: 72px;
 }
 
-.legal-prose th {
+.rich-prose th {
   background-color: color-mix(in oklch, var(--muted) 75%, transparent);
   font-weight: 600;
 }
 
-.legal-prose th > p,
-.legal-prose td > p {
+.rich-prose th > p,
+.rich-prose td > p {
   margin: 0;
 }
 
-.legal-prose .selectedCell::after {
+.rich-prose .selectedCell::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -153,7 +153,7 @@
   pointer-events: none;
 }
 
-.legal-prose p.is-editor-empty:first-child::before {
+.rich-prose p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
   height: 0;

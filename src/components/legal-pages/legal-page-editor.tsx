@@ -25,7 +25,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { LegalPageStatusBadge } from "@/components/legal-pages/legal-page-badges";
 import { DeleteLegalPageDialog } from "@/components/legal-pages/legal-page-dialogs";
 import { LegalPagePreviewModal } from "@/components/legal-pages/legal-page-preview-modal";
-import { RichTextEditor } from "@/components/legal-pages/rich-text-editor";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,7 +50,9 @@ import { formatDateTime, slugifyText } from "@/lib/format";
 import { applyApiValidationErrors, zodResolver } from "@/lib/forms/zod";
 import {
   LEGAL_SLUG_REGEX,
+  MAX_LEGAL_CONTENT_LENGTH,
   MIN_PUBLISHED_PLAIN_TEXT_LENGTH,
+  RECOMMENDED_MAX_JSON_BYTES,
   buildCreateLegalPagePayload,
   buildUpdateLegalPagePayload,
   extractPlainTextFromHtml,
@@ -434,6 +436,12 @@ function LegalPageEditorForm({
                     value={field.value}
                     onChange={field.onChange}
                     disabled={isBusy || isFormReadOnly}
+                    placeholder="Start writing your legal or policy document..."
+                    ariaLabel="Legal page content editor"
+                    minHeightClassName="min-h-[380px]"
+                    minCharsToPublish={MIN_PUBLISHED_PLAIN_TEXT_LENGTH}
+                    maxContentLength={MAX_LEGAL_CONTENT_LENGTH}
+                    recommendedMaxJsonBytes={RECOMMENDED_MAX_JSON_BYTES}
                     hasError={Boolean(errors.content)}
                     describedBy={
                       errors.content ? "legal-content-error" : undefined

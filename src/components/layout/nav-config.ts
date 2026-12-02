@@ -1,4 +1,5 @@
 import {
+  CircleHelp,
   FolderTree,
   GalleryHorizontalEnd,
   LayoutGrid,
@@ -104,6 +105,12 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         href: "/legal-pages",
         icon: Scale,
         anyPermissions: MODULE_ACCESS_RULES.legal.anyPermissions,
+      },
+      {
+        label: "FAQs",
+        href: "/faqs",
+        icon: CircleHelp,
+        anyPermissions: MODULE_ACCESS_RULES.faqs.anyPermissions,
       },
       {
         label: "Admin Management",
@@ -226,6 +233,13 @@ export function getBreadcrumbsForPath(pathname: string): BreadcrumbSegment[] {
       { label: "Governance" },
       { label: "Legal Pages", href: "/legal-pages" },
       { label: "Edit legal page" },
+    ];
+  }
+
+  if (pathname === "/faqs" || pathname.startsWith("/faqs/")) {
+    return [
+      { label: "Governance" },
+      { label: "FAQs", href: "/faqs" },
     ];
   }
 

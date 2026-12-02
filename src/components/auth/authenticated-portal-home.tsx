@@ -128,6 +128,14 @@ const ACCESS_DIRECTORY: readonly {
     href: "/legal-pages",
   },
   {
+    id: "faqs",
+    key: "faqs",
+    label: "FAQs & Help Center",
+    description:
+      "Organize customer questions by topic, format rich-text answers, reorder items, and manage publish state.",
+    href: "/faqs",
+  },
+  {
     id: "admin_accounts",
     key: "admin_accounts",
     label: "Admin Management & Permissions",

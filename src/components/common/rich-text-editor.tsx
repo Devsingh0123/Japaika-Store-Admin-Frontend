@@ -50,21 +50,23 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
-  MAX_LEGAL_CONTENT_LENGTH,
-  MIN_PUBLISHED_PLAIN_TEXT_LENGTH,
-  RECOMMENDED_MAX_JSON_BYTES,
   countWordsFromPlainText,
   extractPlainTextFromHtml,
-  validateSafeLegalHref,
-} from "@/lib/legal-pages/schemas";
+  validateSafeRichTextHref,
+} from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
-import "./legal-prose.css";
+import "./rich-text-prose.css";
 
 interface RichTextEditorProps {
   value: string;
   onChange: (html: string) => void;
   disabled?: boolean;
   placeholder?: string;
+  ariaLabel?: string;
+  minHeightClassName?: string;
+  minCharsToPublish?: number;
+  maxContentLength?: number;
+  recommendedMaxJsonBytes?: number;
   hasError?: boolean;
   describedBy?: string;
 }
@@ -139,7 +141,7 @@ function LinkEditorDialog({
   const [error, setError] = useState<string | null>(null);
 
   const handleApply = () => {
-    const validated = validateSafeLegalHref(href);
+    const validated = validateSafeRichTextHref(href);
     if (!validated) {
       setError(
         "Enter a valid link using https://, http://, mailto:, tel:, /path, or #anchor."
@@ -269,11 +271,20 @@ function LinkEditorDialog({
   );
 }
 
+/**
+ * Reusable Tiptap v3 WYSIWYG rich-text editor configured to emit sanitized HTML
+ * aligned with admin-backend's rich-text allowlist.
+ */
 export function RichTextEditor({
   value,
   onChange,
   disabled = false,
-  placeholder = "Start writing your legal or policy document...",
+  placeholder = "Start writing content...",
+  ariaLabel = "Rich text content editor",
+  minHeightClassName = "min-h-[380px]",
+  minCharsToPublish = 20,
+  maxContentLength = 200000,
+  recommendedMaxJsonBytes = 95000,
   hasError = false,
   describedBy,
 }: RichTextEditorProps) {
@@ -292,7 +303,7 @@ export function RichTextEditor({
           openOnClick: false,
           autolink: true,
           defaultProtocol: "https",
-          isAllowedUri: (url) => validateSafeLegalHref(url) !== null,
+          isAllowedUri: (url) => validateSafeRichTextHref(url) !== null,
         },
       }),
       TableKit.configure({
@@ -307,11 +318,13 @@ export function RichTextEditor({
     content: value || "",
     editorProps: {
       attributes: {
-        class:
-          "legal-prose min-h-[380px] px-5 py-4 outline-none focus:outline-none",
+        class: cn(
+          "rich-prose px-5 py-4 outline-none focus:outline-none",
+          minHeightClassName
+        ),
         role: "textbox",
         "aria-multiline": "true",
-        "aria-label": "Legal page content editor",
+        "aria-label": ariaLabel,
         ...(describedBy ? { "aria-describedby": describedBy } : {}),
       },
     },
@@ -337,8 +350,8 @@ export function RichTextEditor({
   const plainText = extractPlainTextFromHtml(value);
   const wordCount = countWordsFromPlainText(plainText);
   const readableLength = plainText.length;
-  const isNearJsonLimit = value.length > RECOMMENDED_MAX_JSON_BYTES;
-  const isOverMaxLength = value.length > MAX_LEGAL_CONTENT_LENGTH;
+  const isNearJsonLimit = value.length > recommendedMaxJsonBytes;
+  const isOverMaxLength = value.length > maxContentLength;
   const isInTable = Boolean(editor?.isActive("table"));
 
   const handleOpenLinkModal = () => {
@@ -354,8 +367,10 @@ export function RichTextEditor({
 
   const handleSaveLink = (href: string, openInNewTab: boolean) => {
     if (!editor) return;
-    const chain = editor.chain().focus().extendMarkRange("link");
-    chain
+    editor
+      .chain()
+      .focus()
+      .extendMarkRange("link")
       .setLink({
         href,
         target: openInNewTab ? "_blank" : null,
@@ -628,10 +643,10 @@ export function RichTextEditor({
             {readableLength.toLocaleString("en-IN")} readable character
             {readableLength === 1 ? "" : "s"}
           </span>
-          {readableLength < MIN_PUBLISHED_PLAIN_TEXT_LENGTH ? (
+          {readableLength < minCharsToPublish ? (
             <span className="text-warning">
-              Need {MIN_PUBLISHED_PLAIN_TEXT_LENGTH - readableLength} more
-              readable chars to publish
+              Need {minCharsToPublish - readableLength} more readable chars to
+              publish
             </span>
           ) : (
             <span className="text-success">Ready to publish</span>
@@ -641,12 +656,12 @@ export function RichTextEditor({
         <div className="tabular-nums">
           {isOverMaxLength ? (
             <span className="font-medium text-destructive">
-              Content exceeds maximum {MAX_LEGAL_CONTENT_LENGTH.toLocaleString("en-IN")}{" "}
+              Content exceeds maximum {maxContentLength.toLocaleString("en-IN")}{" "}
               characters
             </span>
           ) : isNearJsonLimit ? (
             <span className="text-warning">
-              Approaching request size limit (~100 KB)
+              Approaching request size limit
             </span>
           ) : (
             <span>Pasted styles are automatically cleaned</span>

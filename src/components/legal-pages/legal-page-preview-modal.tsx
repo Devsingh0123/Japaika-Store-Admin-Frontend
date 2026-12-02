@@ -20,7 +20,7 @@ import { ApiError } from "@/lib/api/error";
 import { formatDateTime } from "@/lib/format";
 import { sanitizeLegalPreviewHtml } from "@/lib/legal-pages/sanitize";
 import type { LegalPageStatus } from "@/types/legal-page";
-import "./legal-prose.css";
+import "@/components/common/rich-text-prose.css";
 
 export interface LegalPageDraftPreview {
   id?: string;
@@ -155,7 +155,7 @@ export function LegalPagePreviewModal({
 
                 {sanitizedHtml ? (
                   <div
-                    className="legal-prose"
+                    className="rich-prose"
                     dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
                   />
                 ) : (

@@ -320,6 +320,47 @@ export const DEFAULT_PERMISSION_MODULES: readonly PermissionModuleGroup[] = [
       },
     ],
   },
+  {
+    module: "faqs",
+    moduleLabel: "FAQ Management",
+    permissions: [
+      {
+        key: "faqs:read",
+        label: "View FAQs",
+        description:
+          "View FAQs directory, summary counts, dynamic category labels, and full answers.",
+        requires: [],
+      },
+      {
+        key: "faqs:create",
+        label: "Create FAQs",
+        description:
+          "Create new draft FAQs with custom questions, answers, and optional categories.",
+        requires: ["faqs:read"],
+      },
+      {
+        key: "faqs:update",
+        label: "Edit & Reorder FAQs",
+        description:
+          "Edit FAQ questions, answers, optional categories, and display ordering.",
+        requires: ["faqs:read"],
+      },
+      {
+        key: "faqs:publish",
+        label: "Publish & Unpublish FAQs",
+        description:
+          "Publish draft FAQs to live status or revert published FAQs back to draft.",
+        requires: ["faqs:read"],
+      },
+      {
+        key: "faqs:delete",
+        label: "Delete FAQs",
+        description:
+          "Soft-delete FAQs cleanly from active management views.",
+        requires: ["faqs:read"],
+      },
+    ],
+  },
 ] as const;
 
 export const PERMISSION_PRESETS: readonly {
@@ -340,6 +381,7 @@ export const PERMISSION_PRESETS: readonly {
       "orders:invoice:read",
       "users:read",
       "legal:read",
+      "faqs:read",
     ],
   },
   {
@@ -404,6 +446,17 @@ export const PERMISSION_PRESETS: readonly {
       "legal:update",
       "legal:publish",
       "legal:delete",
+    ],
+  },
+  {
+    id: "faq_management",
+    label: "FAQ Management",
+    keys: [
+      "faqs:read",
+      "faqs:create",
+      "faqs:update",
+      "faqs:publish",
+      "faqs:delete",
     ],
   },
 ];
