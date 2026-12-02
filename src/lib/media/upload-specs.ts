@@ -8,8 +8,8 @@ export interface UploadGuideline {
 
 export const UPLOAD_SPECS = {
   categoryImage: {
-    recommendedDimensions: "1200 × 750 px",
-    aspectRatio: "16:10 landscape",
+    recommendedDimensions: "1200 × 1200 px",
+    aspectRatio: "1:1 square",
     formats: "JPEG, PNG, WebP, AVIF",
     maxSize: "5 MB",
   },
