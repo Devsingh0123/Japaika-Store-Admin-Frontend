@@ -320,6 +320,7 @@ export const productFormSchema = z
       .trim()
       .max(1000, "Shipping notes must not exceed 1,000 characters."),
     isFeatured: z.boolean(),
+    isBestSeller: z.boolean(),
     seoTitle: z
       .string()
       .trim()

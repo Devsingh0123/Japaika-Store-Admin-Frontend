@@ -38,6 +38,9 @@ export async function listProducts(
   if (query.isFeatured !== undefined) {
     params.isFeatured = String(query.isFeatured);
   }
+  if (query.isBestSeller !== undefined) {
+    params.isBestSeller = String(query.isBestSeller);
+  }
   if (query.stockStatus) params.stockStatus = query.stockStatus;
   if (query.country) params.country = query.country;
   if (query.sortBy) params.sortBy = query.sortBy;

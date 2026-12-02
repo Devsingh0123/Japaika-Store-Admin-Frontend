@@ -125,6 +125,7 @@ export function getProductFormDefaultValues(
       heightCm: "",
       shippingNotes: "",
       isFeatured: false,
+      isBestSeller: false,
       seoTitle: "",
       seoDescription: "",
       variants: [
@@ -190,6 +191,7 @@ export function getProductFormDefaultValues(
     heightCm: toNumericString(product.shipping.heightCm),
     shippingNotes: product.shipping.shippingNotes ?? "",
     isFeatured: product.isFeatured,
+    isBestSeller: product.isBestSeller,
     seoTitle: product.seoTitle ?? "",
     seoDescription: product.seoDescription ?? "",
     variants: mappedVariants,
@@ -293,6 +295,7 @@ export function buildProductPayload(
     heightCm: toNullableNumber(values.heightCm),
     shippingNotes: toNullableTrimmed(values.shippingNotes),
     isFeatured: values.isFeatured,
+    isBestSeller: values.isBestSeller,
     seoTitle: toNullableTrimmed(values.seoTitle),
     seoDescription: toNullableTrimmed(values.seoDescription),
     variants,

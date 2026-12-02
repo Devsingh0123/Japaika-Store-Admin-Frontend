@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Award,
   Boxes,
   Package,
   Plus,
@@ -156,6 +157,9 @@ export function ProductsManager() {
   const [featuredFilter, setFeaturedFilter] = useState<"" | "true" | "false">(
     ""
   );
+  const [bestSellerFilter, setBestSellerFilter] = useState<
+    "" | "true" | "false"
+  >("");
   const [sortOption, setSortOption] =
     useState<SortOptionValue>("createdAt:desc");
   const [page, setPage] = useState(1);
@@ -191,6 +195,8 @@ export function ProductsManager() {
       country: countryFilter || undefined,
       isFeatured:
         featuredFilter === "" ? undefined : featuredFilter === "true",
+      isBestSeller:
+        bestSellerFilter === "" ? undefined : bestSellerFilter === "true",
       sortBy,
       sortOrder,
     },
@@ -219,6 +225,7 @@ export function ProductsManager() {
     stockFilter !== "" ||
     countryFilter !== "" ||
     featuredFilter !== "" ||
+    bestSellerFilter !== "" ||
     sortOption !== "createdAt:desc";
 
   const handleResetFilters = () => {
@@ -230,6 +237,7 @@ export function ProductsManager() {
     setStockFilter("");
     setCountryFilter("");
     setFeaturedFilter("");
+    setBestSellerFilter("");
     setSortOption("createdAt:desc");
     setPage(1);
   };
@@ -430,6 +438,22 @@ export function ProductsManager() {
               </Select>
 
               <Select
+                aria-label="Filter by best seller"
+                value={bestSellerFilter}
+                onChange={(e) => {
+                  setBestSellerFilter(
+                    e.target.value as "" | "true" | "false"
+                  );
+                  setPage(1);
+                }}
+                className="sm:w-44"
+              >
+                <option value="">Best seller: All</option>
+                <option value="true">Best sellers only</option>
+                <option value="false">Not best seller</option>
+              </Select>
+
+              <Select
                 aria-label="Sort products"
                 value={sortOption}
                 onChange={(e) => {
@@ -530,7 +554,7 @@ export function ProductsManager() {
                         name={product.name}
                       />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <Link
                             href={`/products/${product.id}`}
                             className="truncate text-sm font-semibold text-foreground transition-colors hover:text-brand"
@@ -541,6 +565,12 @@ export function ProductsManager() {
                             <Star
                               className="size-3.5 shrink-0 fill-brand text-brand"
                               aria-label="Featured product"
+                            />
+                          ) : null}
+                          {product.isBestSeller ? (
+                            <Award
+                              className="size-3.5 shrink-0 text-warning"
+                              aria-label="Best seller product"
                             />
                           ) : null}
                         </div>
@@ -574,6 +604,15 @@ export function ProductsManager() {
                         ? `${product.variantCount} variants`
                         : "Simple"}
                     </Badge>
+                    {product.isBestSeller ? (
+                      <Badge
+                        variant="warning"
+                        className="px-1.5 py-0 text-[0.65rem]"
+                      >
+                        <Award className="size-2.5" aria-hidden="true" />
+                        Best Seller
+                      </Badge>
+                    ) : null}
                   </div>
 
                   <div className="flex items-start justify-between gap-3 border-t border-border/70 pt-2.5 text-xs">
@@ -642,7 +681,7 @@ export function ProductsManager() {
                             name={product.name}
                           />
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <Link
                                 href={`/products/${product.id}`}
                                 className="truncate font-semibold text-foreground transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
@@ -659,6 +698,18 @@ export function ProductsManager() {
                                     aria-hidden="true"
                                   />
                                   Featured
+                                </Badge>
+                              ) : null}
+                              {product.isBestSeller ? (
+                                <Badge
+                                  variant="warning"
+                                  className="px-1.5 py-0 text-[0.65rem]"
+                                >
+                                  <Award
+                                    className="size-2.5"
+                                    aria-hidden="true"
+                                  />
+                                  Best Seller
                                 </Badge>
                               ) : null}
                             </div>

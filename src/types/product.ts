@@ -126,6 +126,7 @@ export interface ProductListItem {
   gstRate: string;
   hsnCode: string | null;
   isFeatured: boolean;
+  isBestSeller: boolean;
   variantCount: number;
   priceSummary: ProductPriceSummary;
   totalStock: number;
@@ -155,6 +156,7 @@ export interface ProductDetail {
   certificate: ProductCertificate | null;
   shipping: ProductShipping;
   isFeatured: boolean;
+  isBestSeller: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
   publishedAt: string | null;
@@ -172,6 +174,7 @@ export interface ProductListQuery {
   categoryId?: string;
   productType?: ProductType;
   isFeatured?: boolean;
+  isBestSeller?: boolean;
   stockStatus?: ProductStockStatus;
   country?: PricingCountry;
   sortBy?: ProductSortBy;
@@ -247,6 +250,7 @@ export interface CreateProductPayload {
   heightCm?: number | null;
   shippingNotes?: string | null;
   isFeatured: boolean;
+  isBestSeller: boolean;
   seoTitle?: string | null;
   seoDescription?: string | null;
   variants: ProductVariantInput[];

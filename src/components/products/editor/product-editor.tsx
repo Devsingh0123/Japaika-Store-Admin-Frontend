@@ -998,6 +998,29 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
                   )}
                 />
               </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/25 px-3.5 py-2.5">
+                <div>
+                  <p className="text-xs font-medium text-foreground">
+                    Best seller
+                  </p>
+                  <p className="text-[0.72rem] text-muted-foreground">
+                    Highlight in storefront curated Best Sellers sections.
+                  </p>
+                </div>
+                <Controller
+                  control={control}
+                  name="isBestSeller"
+                  render={({ field }) => (
+                    <Switch
+                      checked={field.value}
+                      disabled={!canEdit}
+                      onCheckedChange={field.onChange}
+                      aria-label="Best seller"
+                    />
+                  )}
+                />
+              </div>
             </CardContent>
           </Card>
 
