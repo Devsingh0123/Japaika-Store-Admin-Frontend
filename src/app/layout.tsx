@@ -25,9 +25,6 @@ export const metadata: Metadata = {
   },
   description:
     "Internal commerce operations portal for Japaika e-commerce administration.",
-  icons: {
-    icon: "/japaikaLogo.svg",
-  },
   robots: {
     index: false,
     follow: false,
