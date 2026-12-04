@@ -1,30 +1,39 @@
-name: Deploy Japaika Admin Frontend
+name: Deploy Admin Frontend
 
 on:
   push:
     branches:
       - master
 
-concurrency:
-  group: deploy-${{ github.ref }}
-  cancel-in-progress: false
-
-permissions:
-  contents: read
-
 jobs:
   deploy:
-    name: Upload Source to cPanel FTP (shop-admin.japaika.com)
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Deploy source files via FTP
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install and build
+        env:
+          NEXT_PUBLIC_ADMIN_API_URL: ${{ vars.NEXT_PUBLIC_ADMIN_API_URL }}
+        run: |
+          npm ci
+          npm run build
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+
+      - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: .next/standalone/
           server-dir: japaika-shop-admin-frontend/
+          exclude: |
+            **/.git*
+            **/.git*/**
