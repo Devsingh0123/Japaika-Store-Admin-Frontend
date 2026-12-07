@@ -7,6 +7,7 @@ import type {
   CreateProductPayload,
   ProductDetail,
   ProductStatus,
+  ProductTaxesMap,
   ProductVariantInput,
   VariantPricesInputMap,
   VariantPricesMap,
@@ -33,6 +34,49 @@ function toNullableNumber(val: string): number | null {
   if (trimmed === "") return null;
   const num = Number(trimmed);
   return Number.isFinite(num) ? num : null;
+}
+
+function createDefaultTaxesForm(): ProductFormValues["taxes"] {
+  return {
+    IN: { label: SUPPORTED_MARKETS.IN.defaultTaxLabel, rate: "0" },
+    US: { label: SUPPORTED_MARKETS.US.defaultTaxLabel, rate: "0" },
+  };
+}
+
+function mapProductTaxesToForm(
+  taxes?: Partial<ProductTaxesMap> | null
+): ProductFormValues["taxes"] {
+  return {
+    IN: {
+      label:
+        taxes?.IN?.label?.trim() || SUPPORTED_MARKETS.IN.defaultTaxLabel,
+      rate: toNumericString(taxes?.IN?.rate) || "0",
+    },
+    US: {
+      label:
+        taxes?.US?.label?.trim() || SUPPORTED_MARKETS.US.defaultTaxLabel,
+      rate: toNumericString(taxes?.US?.rate) || "0",
+    },
+  };
+}
+
+function buildProductTaxesPayload(
+  formTaxes: ProductFormValues["taxes"]
+): ProductTaxesMap {
+  const result = {} as ProductTaxesMap;
+
+  for (const country of SUPPORTED_COUNTRIES) {
+    const entry = formTaxes[country];
+    const parsedRate = Number(entry.rate.trim() || 0);
+    result[country] = {
+      label: entry.label.trim() || SUPPORTED_MARKETS[country].defaultTaxLabel,
+      rate: Number.isFinite(parsedRate)
+        ? Math.round(parsedRate * 100) / 100
+        : 0,
+    };
+  }
+
+  return result;
 }
 
 function createEmptyPricesForm(): ProductFormValues["variants"][number]["prices"] {
@@ -116,7 +160,7 @@ export function getProductFormDefaultValues(
       careInstructions: "",
       specifications: [],
       variantOptions: [],
-      gstRate: "0",
+      taxes: createDefaultTaxesForm(),
       hsnCode: "",
       certificateLabel: "",
       weightGrams: "",
@@ -178,7 +222,7 @@ export function getProductFormDefaultValues(
           values: [...o.values],
         }))
       : [],
-    gstRate: toNumericString(product.gstRate) || "0",
+    taxes: mapProductTaxesToForm(product.taxes),
     hsnCode: product.hsnCode ?? "",
     certificateLabel: product.certificate?.label ?? "",
     weightGrams:
@@ -286,7 +330,7 @@ export function buildProductPayload(
     careInstructions: toNullableTrimmed(values.careInstructions),
     specifications: cleanedSpecs,
     variantOptions: cleanedVariantOptions,
-    gstRate: Number(values.gstRate || 0),
+    taxes: buildProductTaxesPayload(values.taxes),
     hsnCode: toNullableTrimmed(values.hsnCode),
     certificateLabel: toNullableTrimmed(values.certificateLabel),
     weightGrams: toNullableNumber(values.weightGrams),

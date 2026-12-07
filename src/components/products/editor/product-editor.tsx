@@ -54,14 +54,14 @@ import {
   useUpdateProductStatusMutation,
 } from "@/hooks/use-products";
 import { ApiError } from "@/lib/api/error";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, slugifyText } from "@/lib/format";
 import { applyApiValidationErrors, zodResolver } from "@/lib/forms/zod";
 import {
-  ALLOWED_GST_RATES,
   isImageMimeType,
+  MAX_TAX_LABEL_LENGTH,
   productFormSchema,
-  slugifyProductName,
   SUPPORTED_COUNTRIES,
+  SUPPORTED_MARKETS,
   type ProductFormValues,
 } from "@/lib/products/schemas";
 import type { ProductDetail, ProductStatus } from "@/types/product";
@@ -142,7 +142,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
     statusMutation.isPending;
 
   const slugPlaceholder =
-    slugifyProductName(watchedName) || "auto-generated-from-name";
+    slugifyText(watchedName, 220) || "auto-generated-from-name";
 
   // Live Publish Readiness Indicators
   const imageCount =
@@ -1024,43 +1024,96 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
             </CardContent>
           </Card>
 
-          {/* GST & HSN Card */}
+          {/* Country-Wise Taxes & HSN Card */}
           <Card>
             <CardHeader className="py-3.5">
-              <CardTitle>Tax &amp; compliance</CardTitle>
+              <CardTitle>Taxes &amp; compliance</CardTitle>
               <Badge variant="outline" className="text-[0.65rem]">
-                GST-inclusive
+                Tax-inclusive
               </Badge>
             </CardHeader>
 
             <CardContent className="space-y-4">
-              <FormField
-                label="GST slab (%)"
-                htmlFor="product-gst"
-                hint="Applies to India (INR) pricing; INR prices are GST-inclusive."
-                error={errors.gstRate?.message}
-              >
-                <Controller
-                  control={control}
-                  name="gstRate"
-                  render={({ field }) => (
-                    <Select
-                      id="product-gst"
-                      disabled={!canEdit}
-                      aria-invalid={Boolean(errors.gstRate)}
-                      value={field.value}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      onBlur={field.onBlur}
-                    >
-                      {ALLOWED_GST_RATES.map((rate) => (
-                        <option key={rate} value={String(rate)}>
-                          {rate}% GST
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                />
-              </FormField>
+              <div className="space-y-2.5">
+                <div>
+                  <p className="text-xs font-medium text-foreground">
+                    Country-wise taxes
+                  </p>
+                  <p className="text-[0.72rem] leading-5 text-muted-foreground">
+                    Configure tax labels and rates (%) independently per
+                    market. Prices in all countries remain tax-inclusive.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  {SUPPORTED_COUNTRIES.map((country) => {
+                    const market = SUPPORTED_MARKETS[country];
+                    const taxErrors = errors.taxes?.[country];
+                    const labelId = `product-tax-${country}-label`;
+                    const rateId = `product-tax-${country}-rate`;
+
+                    return (
+                      <div
+                        key={country}
+                        className="space-y-2.5 rounded-lg border border-border bg-muted/20 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              variant="secondary"
+                              className="px-1.5 py-0 font-mono text-[0.65rem]"
+                            >
+                              {country}
+                            </Badge>
+                            <span className="text-xs font-semibold text-foreground">
+                              {market.label} ({market.currency})
+                            </span>
+                          </div>
+                          <span className="text-[0.68rem] text-muted-foreground">
+                            {market.taxNote}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-2.5">
+                          <FormField
+                            label="Tax label"
+                            htmlFor={labelId}
+                            error={taxErrors?.label?.message}
+                          >
+                            <Input
+                              id={labelId}
+                              disabled={!canEdit}
+                              placeholder={market.defaultTaxLabel}
+                              maxLength={MAX_TAX_LABEL_LENGTH}
+                              aria-invalid={Boolean(taxErrors?.label)}
+                              {...register(`taxes.${country}.label`)}
+                            />
+                          </FormField>
+
+                          <FormField
+                            label="Rate (%)"
+                            htmlFor={rateId}
+                            error={taxErrors?.rate?.message}
+                          >
+                            <Input
+                              id={rateId}
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="0.01"
+                              placeholder="0"
+                              disabled={!canEdit}
+                              className="tabular-nums"
+                              aria-invalid={Boolean(taxErrors?.rate)}
+                              {...register(`taxes.${country}.rate`)}
+                            />
+                          </FormField>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
 
               <FormField
                 label="HSN code"

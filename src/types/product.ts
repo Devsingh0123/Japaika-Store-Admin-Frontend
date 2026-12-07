@@ -10,6 +10,13 @@ export type ProductMediaType = "image" | "video";
 export type PricingCountry = "IN" | "US";
 export type PricingCurrency = "INR" | "USD";
 
+export interface CountryTaxRule {
+  label: string;
+  rate: number;
+}
+
+export type ProductTaxesMap = Record<PricingCountry, CountryTaxRule>;
+
 export interface VariantMarketPrice {
   currency: PricingCurrency;
   price: number;
@@ -123,7 +130,7 @@ export interface ProductListItem {
   status: ProductStatus;
   category: ProductCategorySummary | null;
   primaryImage: ProductPrimaryImage | null;
-  gstRate: string;
+  taxes: ProductTaxesMap;
   hsnCode: string | null;
   isFeatured: boolean;
   isBestSeller: boolean;
@@ -151,7 +158,7 @@ export interface ProductDetail {
   careInstructions: string | null;
   specifications: ProductSpecification[];
   variantOptions: ProductVariantOption[] | null;
-  gstRate: string;
+  taxes: ProductTaxesMap;
   hsnCode: string | null;
   certificate: ProductCertificate | null;
   shipping: ProductShipping;
@@ -241,7 +248,7 @@ export interface CreateProductPayload {
   careInstructions?: string | null;
   specifications?: ProductSpecification[];
   variantOptions?: ProductVariantOption[] | null;
-  gstRate: number;
+  taxes: ProductTaxesMap;
   hsnCode?: string | null;
   certificateLabel?: string | null;
   weightGrams?: number | null;

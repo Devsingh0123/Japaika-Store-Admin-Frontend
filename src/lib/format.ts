@@ -141,10 +141,18 @@ export function toUtcDateBoundaryIso(
     : `${dateStr}T23:59:59.999Z`;
 }
 
-export function slugifyText(input: string): string {
-  return input
+export function slugifyText(input: string, maxLength?: number): string {
+  const slug = input
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+
+  if (typeof maxLength === "number" && maxLength > 0 && slug.length > maxLength) {
+    return slug.slice(0, maxLength).replace(/-+$/g, "");
+  }
+
+  return slug;
 }

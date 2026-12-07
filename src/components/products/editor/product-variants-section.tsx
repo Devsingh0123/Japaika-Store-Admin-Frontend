@@ -397,7 +397,7 @@ export function ProductVariantsSection({
           <div>
             <CardTitle>Pricing &amp; variants</CardTitle>
             <CardDescription>
-              Regional pricing for India (INR, incl. GST) and USA (USD).{" "}
+              Regional tax-inclusive pricing for India (INR) and USA (USD).{" "}
               {productType === "variant"
                 ? `${savedVariants.length} variants configured.`
                 : "Simple single-variant product."}
@@ -483,7 +483,7 @@ export function ProductVariantsSection({
         <div>
           <CardTitle>Pricing &amp; variants</CardTitle>
           <CardDescription>
-            Set regional pricing for India (INR, incl. GST) and USA (USD).
+            Set regional tax-inclusive pricing for India (INR) and USA (USD).
             Choose between a single-SKU simple product or custom multi-option
             variants.
           </CardDescription>

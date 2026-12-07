@@ -78,6 +78,7 @@ function InvoiceSkeleton() {
 function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
   const isIntraState = invoice.taxRegime === "gst_intra_state";
   const isInterState = invoice.taxRegime === "gst_inter_state";
+  const isCountryTaxInclusive = invoice.taxRegime === "country_tax_inclusive";
   const sellerCityLine = [
     invoice.seller.city,
     invoice.seller.state,
@@ -228,7 +229,9 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
                 ) : isInterState ? (
                   <th className="px-3 py-2.5 text-right">IGST</th>
                 ) : (
-                  <th className="px-3 py-2.5 text-right">Tax</th>
+                  <th className="px-3 py-2.5 text-right">
+                    {invoice.taxLabel || "Tax"}
+                  </th>
                 )}
                 <th className="px-3 py-2.5 text-right">Total</th>
               </tr>
@@ -293,6 +296,16 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
                         {item.igstRate}%
                       </div>
                     </td>
+                  ) : isCountryTaxInclusive ? (
+                    <td className="px-3 py-2.5 align-top text-right tabular-nums whitespace-nowrap">
+                      <div>
+                        {formatCurrency(item.taxAmount, invoice.currency)}
+                      </div>
+                      <div className="text-[0.65rem] text-muted-foreground">
+                        {item.taxLabel ? `${item.taxLabel} ` : ""}
+                        {item.taxRate}%
+                      </div>
+                    </td>
                   ) : (
                     <td className="px-3 py-2.5 align-top text-right tabular-nums whitespace-nowrap text-muted-foreground">
                       0%
@@ -335,12 +348,12 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {invoice.hsnSummary.map((row) => (
-                    <tr key={`${row.hsnCode}-${row.gstRate}`}>
+                    <tr key={`${row.hsnCode}-${row.taxRate}`}>
                       <td className="px-3 py-2 font-mono text-foreground">
                         {row.hsnCode}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                        {row.gstRate}%
+                        {row.taxRate}%
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">
                         {formatCurrency(row.taxableValue, invoice.currency)}
@@ -457,6 +470,13 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
               <span>IGST</span>
               <span className="tabular-nums text-foreground">
                 {formatCurrency(invoice.totals.igstAmount, invoice.currency)}
+              </span>
+            </div>
+          ) : isCountryTaxInclusive && Number(invoice.totals.taxAmount) > 0 ? (
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span>{invoice.taxLabel || "Tax"}</span>
+              <span className="tabular-nums text-foreground">
+                {formatCurrency(invoice.totals.taxAmount, invoice.currency)}
               </span>
             </div>
           ) : null}

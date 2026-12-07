@@ -10,7 +10,8 @@ export const SUPPORTED_MARKETS: Record<
     currency: PricingCurrency;
     label: string;
     symbol: string;
-    taxNote?: string;
+    defaultTaxLabel: string;
+    taxNote: string;
     placeholder: string;
   }
 > = {
@@ -19,7 +20,8 @@ export const SUPPORTED_MARKETS: Record<
     currency: "INR",
     label: "India",
     symbol: "₹",
-    taxNote: "incl. GST",
+    defaultTaxLabel: "GST",
+    taxNote: "tax-inclusive",
     placeholder: "e.g. 4999",
   },
   US: {
@@ -27,11 +29,13 @@ export const SUPPORTED_MARKETS: Record<
     currency: "USD",
     label: "USA",
     symbol: "$",
+    defaultTaxLabel: "Tax",
+    taxNote: "tax-inclusive",
     placeholder: "e.g. 69",
   },
 };
 
-export const ALLOWED_GST_RATES = [0, 0.25, 3, 5, 12, 18, 28] as const;
+export const MAX_TAX_LABEL_LENGTH = 32;
 
 export const MAX_PRODUCT_MEDIA = 10;
 export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -99,18 +103,6 @@ export function validateProductCertificateFile(file: File): string | null {
   }
 
   return null;
-}
-
-export function slugifyProductName(input: string): string {
-  return input
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 220)
-    .replace(/-+$/g, "");
 }
 
 function isNonNegativeDecimal(value: string): boolean {
@@ -225,6 +217,33 @@ export const productVariantFormSchema = z.object({
   isDefault: z.boolean(),
 });
 
+const countryTaxEntrySchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .min(1, "Tax label is required.")
+    .max(
+      MAX_TAX_LABEL_LENGTH,
+      `Tax label must not exceed ${MAX_TAX_LABEL_LENGTH} characters.`
+    ),
+  rate: z
+    .string()
+    .trim()
+    .refine(
+      (v) => {
+        if (v === "") return false;
+        const parsed = Number(v);
+        if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+          return false;
+        }
+        return Math.abs(parsed * 100 - Math.round(parsed * 100)) <= 1e-6;
+      },
+      {
+        message: "Rate must be 0–100 with up to 2 decimal places.",
+      }
+    ),
+});
+
 export const productFormSchema = z
   .object({
     name: z
@@ -268,16 +287,10 @@ export const productFormSchema = z
     variantOptions: z
       .array(productVariantOptionSchema)
       .max(5, "Maximum 5 variant options allowed."),
-    gstRate: z
-      .string()
-      .trim()
-      .refine(
-        (v) =>
-          (ALLOWED_GST_RATES as readonly number[]).includes(Number(v)),
-        {
-          message: "Select a valid Indian GST slab.",
-        }
-      ),
+    taxes: z.object({
+      IN: countryTaxEntrySchema,
+      US: countryTaxEntrySchema,
+    }),
     hsnCode: z
       .string()
       .trim()

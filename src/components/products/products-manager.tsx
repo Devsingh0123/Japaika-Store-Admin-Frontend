@@ -52,8 +52,21 @@ import type {
   ProductSortOrder,
   ProductStatus,
   ProductStockStatus,
+  ProductTaxesMap,
   ProductType,
 } from "@/types/product";
+
+function formatProductTaxesSummary(
+  taxes?: Partial<ProductTaxesMap> | null
+): string {
+  return SUPPORTED_COUNTRIES.map((country) => {
+    const entry = taxes?.[country];
+    const label =
+      entry?.label?.trim() || SUPPORTED_MARKETS[country].defaultTaxLabel;
+    const rate = Number(entry?.rate ?? 0);
+    return `${country}: ${label} ${Number.isFinite(rate) ? rate : 0}%`;
+  }).join(" · ");
+}
 
 type SortOptionValue =
   | "createdAt:desc"
@@ -623,6 +636,10 @@ export function ProductsManager() {
                       <p className="tabular-nums">
                         {product.totalStock} in stock
                       </p>
+                      <p className="tabular-nums text-[0.7rem]">
+                        {formatProductTaxesSummary(product.taxes)}
+                        {product.hsnCode ? ` · HSN ${product.hsnCode}` : ""}
+                      </p>
                     </div>
                     <div className="shrink-0 text-right">
                       <ProductMarketPrices priceSummary={product.priceSummary} />
@@ -749,7 +766,7 @@ export function ProductsManager() {
                       <td className="px-4 py-3.5 text-right">
                         <ProductMarketPrices priceSummary={product.priceSummary} />
                         <p className="mt-0.5 text-[0.7rem] tabular-nums text-muted-foreground">
-                          GST {Number(product.gstRate)}%
+                          {formatProductTaxesSummary(product.taxes)}
                           {product.hsnCode ? ` · HSN ${product.hsnCode}` : ""}
                         </p>
                       </td>

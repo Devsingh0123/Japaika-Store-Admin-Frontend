@@ -63,6 +63,29 @@ import {
 import { cn } from "@/lib/utils";
 import type { OrderDetail, OrderStatus } from "@/types/order";
 
+function getOrderIncludedTaxLabel(order: OrderDetail): string {
+  if (order.country === "IN") {
+    return "Included GST";
+  }
+
+  const taxedLabels = Array.from(
+    new Set(
+      order.items
+        .filter(
+          (item) => Number(item.taxAmount) > 0 || Number(item.taxRate) > 0
+        )
+        .map((item) => item.taxLabel?.trim())
+        .filter(Boolean)
+    )
+  );
+
+  if (taxedLabels.length === 1) {
+    return `Included ${taxedLabels[0]}`;
+  }
+
+  return "Included Tax";
+}
+
 const FULFILLMENT_STEPS: readonly OrderStatus[] = [
   "pending_payment",
   "confirmed",
@@ -449,8 +472,13 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                             {item.hsnCode ? (
                               <span>· HSN {item.hsnCode}</span>
                             ) : null}
-                            {Number(item.gstRate) > 0 ? (
-                              <span>· GST {item.gstRate}%</span>
+                            {Number(item.taxRate) > 0 ? (
+                              <span>
+                                ·{" "}
+                                {item.taxLabel ||
+                                  (order.country === "IN" ? "GST" : "Tax")}{" "}
+                                {item.taxRate}%
+                              </span>
                             ) : null}
                           </div>
                           {item.optionValues &&
@@ -548,9 +576,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
 
               {Number(order.pricing.taxAmount) > 0 ? (
                 <div className="flex items-center justify-between text-muted-foreground">
-                  <span>
-                    {order.country === "IN" ? "Included GST" : "Tax"}
-                  </span>
+                  <span>{getOrderIncludedTaxLabel(order)}</span>
                   <span className="tabular-nums text-foreground">
                     {formatCurrency(order.pricing.taxAmount, order.currency)}
                   </span>
@@ -686,7 +712,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                   Invoice
                 </CardTitle>
                 <CardDescription>
-                  GST / Export invoice document &amp; PDF export.
+                  GST, Tax &amp; Export invoice document &amp; PDF export.
                 </CardDescription>
               </div>
               {order.invoice?.invoiceNumber ? (
