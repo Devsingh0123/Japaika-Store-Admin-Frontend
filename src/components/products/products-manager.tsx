@@ -158,6 +158,7 @@ export function ProductsManager() {
   const canPublish = hasPermission("products:publish");
   const canDelete = hasPermission("products:delete");
   const canUpdateStock = hasPermission("inventory:update");
+  const canReadReviews = hasPermission("reviews:read");
   const hasAnyCatalogWrite = canCreate || canUpdate || canPublish || canDelete;
 
   const [searchInput, setSearchInput] = useState("");
@@ -733,6 +734,39 @@ export function ProductsManager() {
                             <p className="truncate font-mono text-xs text-muted-foreground">
                               /{product.slug}
                             </p>
+                            {product.ratingSummary &&
+                            product.ratingSummary.totalReviews > 0 ? (
+                              canReadReviews ? (
+                                <Link
+                                  href={`/reviews?productId=${encodeURIComponent(product.id)}`}
+                                  className="mt-1 inline-flex items-center gap-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-brand"
+                                >
+                                  <Star
+                                    className="size-3 fill-brand text-brand"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="tabular-nums text-foreground">
+                                    {product.ratingSummary.averageRating.toFixed(1)}
+                                  </span>
+                                  <span className="tabular-nums">
+                                    ({product.ratingSummary.totalReviews}{" "}
+                                    {product.ratingSummary.totalReviews === 1
+                                      ? "review"
+                                      : "reviews"}
+                                    )
+                                  </span>
+                                </Link>
+                              ) : (
+                                <p className="mt-1 inline-flex items-center gap-1 text-[0.7rem] text-muted-foreground tabular-nums">
+                                  <Star
+                                    className="size-3 fill-brand text-brand"
+                                    aria-hidden="true"
+                                  />
+                                  {product.ratingSummary.averageRating.toFixed(1)} (
+                                  {product.ratingSummary.totalReviews})
+                                </p>
+                              )
+                            ) : null}
                           </div>
                         </div>
                       </td>

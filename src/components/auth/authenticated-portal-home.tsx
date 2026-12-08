@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   ShieldOff,
   ShoppingBag,
+  Star,
   Users,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
@@ -120,6 +121,14 @@ const ACCESS_DIRECTORY: readonly {
     href: "/users",
   },
   {
+    id: "reviews",
+    key: "reviews",
+    label: "Ratings & Reviews",
+    description:
+      "Moderate customer product reviews, inspect uploaded photos, view star distributions, and manage admin-added feedback.",
+    href: "/reviews",
+  },
+  {
     id: "legal",
     key: "legal",
     label: "Legal & Policy Pages",
@@ -164,6 +173,7 @@ export function AuthenticatedPortalHome() {
   const canBrowseCategories = hasPermission("categories:read");
   const canBrowseOrders = hasPermission("orders:read");
   const canBrowseUsers = hasPermission("users:read");
+  const canBrowseReviews = hasPermission("reviews:read");
 
   return (
     <div className="space-y-6">
@@ -219,6 +229,18 @@ export function AuthenticatedPortalHome() {
                   aria-hidden="true"
                 />
                 Users
+              </Link>
+            ) : null}
+            {canBrowseReviews ? (
+              <Link
+                href="/reviews"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Star
+                  className="size-4 text-brand"
+                  aria-hidden="true"
+                />
+                Reviews
               </Link>
             ) : null}
             {canBrowseProducts ? (

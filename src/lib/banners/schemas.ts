@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_FILE_BYTES,
+  validateImageFile,
+} from "@/lib/media/upload-specs";
 import type { BannerPlacement } from "@/types/banner";
 
 export const BANNER_PLACEMENTS = [
@@ -11,29 +16,11 @@ export const BANNER_PLACEMENT_LABELS: Record<BannerPlacement, string> = {
   homepage_promo: "Homepage Promo",
 };
 
-export const ALLOWED_BANNER_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-] as const;
-
-export const MAX_BANNER_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const ALLOWED_BANNER_IMAGE_TYPES = ALLOWED_IMAGE_MIME_TYPES;
+export const MAX_BANNER_IMAGE_BYTES = MAX_IMAGE_FILE_BYTES;
 
 export function validateBannerImageFile(file: File): string | null {
-  if (
-    !ALLOWED_BANNER_IMAGE_TYPES.includes(
-      file.type as (typeof ALLOWED_BANNER_IMAGE_TYPES)[number]
-    )
-  ) {
-    return "Image must be a JPEG, PNG, WebP, or AVIF file.";
-  }
-
-  if (file.size > MAX_BANNER_IMAGE_BYTES) {
-    return "Image size must not exceed 5 MB.";
-  }
-
-  return null;
+  return validateImageFile(file, "Image");
 }
 
 export function isValidBannerCtaUrl(value: string): boolean {

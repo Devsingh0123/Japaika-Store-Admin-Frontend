@@ -1,13 +1,11 @@
 import { z } from "zod";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_FILE_BYTES,
+} from "@/lib/media/upload-specs";
 
-export const ALLOWED_CATEGORY_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-] as const;
-
-export const MAX_CATEGORY_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
+export const ALLOWED_CATEGORY_IMAGE_TYPES = ALLOWED_IMAGE_MIME_TYPES;
+export const MAX_CATEGORY_IMAGE_BYTES = MAX_IMAGE_FILE_BYTES;
 
 export const categoryFormSchema = z.object({
   name: z

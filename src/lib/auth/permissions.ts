@@ -361,6 +361,47 @@ export const DEFAULT_PERMISSION_MODULES: readonly PermissionModuleGroup[] = [
       },
     ],
   },
+  {
+    module: "reviews",
+    moduleLabel: "Reviews & Ratings",
+    permissions: [
+      {
+        key: "reviews:read",
+        label: "View Reviews & Rating Summaries",
+        description:
+          "View review moderation KPIs, rating breakdowns, customer reviews, and moderation notes.",
+        requires: [],
+      },
+      {
+        key: "reviews:create",
+        label: "Add Admin Reviews",
+        description:
+          "Add genuine customer feedback reviews for products manually from admin.",
+        requires: ["reviews:read", "products:read"],
+      },
+      {
+        key: "reviews:update",
+        label: "Edit Admin Reviews",
+        description:
+          "Edit admin-added reviews while keeping customer-submitted review content immutable.",
+        requires: ["reviews:read"],
+      },
+      {
+        key: "reviews:moderate",
+        label: "Moderate Reviews",
+        description:
+          "Approve, reject, or return customer and admin reviews to pending with moderation notes.",
+        requires: ["reviews:read"],
+      },
+      {
+        key: "reviews:delete",
+        label: "Delete Reviews",
+        description:
+          "Soft-delete reviews from moderation queues and clean up uploaded review images.",
+        requires: ["reviews:read"],
+      },
+    ],
+  },
 ] as const;
 
 export const PERMISSION_PRESETS: readonly {
@@ -382,6 +423,7 @@ export const PERMISSION_PRESETS: readonly {
       "users:read",
       "legal:read",
       "faqs:read",
+      "reviews:read",
     ],
   },
   {
@@ -435,6 +477,8 @@ export const PERMISSION_PRESETS: readonly {
       "users:block",
       "orders:read",
       "orders:invoice:read",
+      "reviews:read",
+      "reviews:moderate",
     ],
   },
   {
@@ -457,6 +501,18 @@ export const PERMISSION_PRESETS: readonly {
       "faqs:update",
       "faqs:publish",
       "faqs:delete",
+    ],
+  },
+  {
+    id: "review_management",
+    label: "Ratings & Reviews",
+    keys: [
+      "products:read",
+      "reviews:read",
+      "reviews:create",
+      "reviews:update",
+      "reviews:moderate",
+      "reviews:delete",
     ],
   },
 ];

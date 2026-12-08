@@ -17,6 +17,7 @@ import {
   Save,
   Send,
   ShieldCheck,
+  Star,
   Trash2,
 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -81,6 +82,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
   const canManageMedia = hasPermission("products:media:manage");
   const canDelete = hasPermission("products:delete");
   const canUpdateStock = hasPermission("inventory:update");
+  const canReadReviews = hasPermission("reviews:read");
   const canEdit = mode === "create" ? canCreate : canUpdate;
 
   const [queuedMediaFiles, setQueuedMediaFiles] = useState<File[]>([]);
@@ -324,8 +326,24 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
             </div>
           }
           actions={
-            canEdit || (mode === "edit" && canDelete) || (canUpdateStock && product) ? (
+            canEdit ||
+            (mode === "edit" &&
+              (canDelete || canUpdateStock || (canReadReviews && product))) ? (
               <div className="flex flex-wrap items-center gap-2">
+                {mode === "edit" && product && canReadReviews ? (
+                  <Link
+                    href={`/reviews?productId=${encodeURIComponent(product.id)}`}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Star className="size-3.5 text-brand" aria-hidden="true" />
+                    <span className="tabular-nums">
+                      {product.ratingSummary &&
+                      product.ratingSummary.totalReviews > 0
+                        ? `${product.ratingSummary.averageRating.toFixed(1)} (${product.ratingSummary.totalReviews})`
+                        : "Reviews"}
+                    </span>
+                  </Link>
+                ) : null}
                 {canEdit && mode === "create" ? (
                   <>
                     <Button

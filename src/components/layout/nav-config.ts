@@ -7,6 +7,7 @@ import {
   Scale,
   ShieldCheck,
   ShoppingBag,
+  Star,
   TicketPercent,
   Truck,
   Users,
@@ -93,6 +94,12 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         href: "/users",
         icon: Users,
         anyPermissions: MODULE_ACCESS_RULES.users.anyPermissions,
+      },
+      {
+        label: "Reviews",
+        href: "/reviews",
+        icon: Star,
+        anyPermissions: MODULE_ACCESS_RULES.reviews.anyPermissions,
       },
     ],
   },
@@ -210,6 +217,13 @@ export function getBreadcrumbsForPath(pathname: string): BreadcrumbSegment[] {
       { label: "Operations" },
       { label: "Users", href: "/users" },
       { label: "User details" },
+    ];
+  }
+
+  if (pathname === "/reviews" || pathname.startsWith("/reviews/")) {
+    return [
+      { label: "Operations" },
+      { label: "Reviews", href: "/reviews" },
     ];
   }
 

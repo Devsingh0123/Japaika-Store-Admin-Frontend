@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_FILE_BYTES,
+} from "@/lib/media/upload-specs";
 import type { PricingCountry, PricingCurrency } from "@/types/product";
 
 export const SUPPORTED_COUNTRIES = ["IN", "US"] as const;
@@ -38,16 +42,11 @@ export const SUPPORTED_MARKETS: Record<
 export const MAX_TAX_LABEL_LENGTH = 32;
 
 export const MAX_PRODUCT_MEDIA = 10;
-export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_PRODUCT_IMAGE_BYTES = MAX_IMAGE_FILE_BYTES; // 5 MB
 export const MAX_PRODUCT_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB
-export const MAX_CERTIFICATE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_CERTIFICATE_BYTES = MAX_IMAGE_FILE_BYTES; // 5 MB
 
-export const ALLOWED_PRODUCT_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-] as const;
+export const ALLOWED_PRODUCT_IMAGE_TYPES = ALLOWED_IMAGE_MIME_TYPES;
 
 export const ALLOWED_PRODUCT_VIDEO_TYPES = [
   "video/mp4",

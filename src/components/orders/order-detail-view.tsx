@@ -17,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Star,
   StickyNote,
   Tag,
   Truck,
@@ -218,6 +219,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const canCancelOrder = hasPermission("orders:cancel");
   const canRefundOrder = hasPermission("orders:refund");
   const canReadUsers = hasPermission("users:read");
+  const canReadReviews = hasPermission("reviews:read");
   const hasAnyOrderWrite =
     canUpdateStatus ||
     canUpdateTracking ||
@@ -332,6 +334,15 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canReadReviews ? (
+              <Link
+                href={`/reviews?orderId=${encodeURIComponent(order.id)}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Star className="size-3.5 text-brand" aria-hidden="true" />
+                Order reviews
+              </Link>
+            ) : null}
             {canViewInvoicePermission && order.canViewInvoice ? (
               <>
                 <Button

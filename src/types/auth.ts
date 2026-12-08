@@ -42,6 +42,11 @@ export const PERMISSION_KEYS = [
   "faqs:update",
   "faqs:publish",
   "faqs:delete",
+  "reviews:read",
+  "reviews:create",
+  "reviews:update",
+  "reviews:moderate",
+  "reviews:delete",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];

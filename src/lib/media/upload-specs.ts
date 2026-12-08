@@ -6,6 +6,30 @@ export interface UploadGuideline {
   note?: string;
 }
 
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+] as const;
+
+export const MAX_IMAGE_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export function validateImageFile(
+  file: File,
+  subject = "Image"
+): string | null {
+  if (!(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(file.type)) {
+    return `${subject} must be a JPEG, PNG, WebP, or AVIF file.`;
+  }
+
+  if (file.size > MAX_IMAGE_FILE_BYTES) {
+    return `${subject} size must not exceed 5 MB.`;
+  }
+
+  return null;
+}
+
 export const UPLOAD_SPECS = {
   categoryImage: {
     recommendedDimensions: "1200 × 1200 px",
@@ -44,5 +68,12 @@ export const UPLOAD_SPECS = {
     aspectRatio: "3:4 portrait or A4",
     formats: "JPEG, PNG, WebP, AVIF, PDF",
     maxSize: "5 MB",
+  },
+  reviewImage: {
+    recommendedDimensions: "1200 × 1200 px",
+    aspectRatio: "1:1 or 4:3",
+    formats: "JPEG, PNG, WebP, AVIF",
+    maxSize: "5 MB",
+    note: "Up to 5 customer photos per review.",
   },
 } as const satisfies Record<string, UploadGuideline>;

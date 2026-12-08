@@ -17,6 +17,12 @@ export interface CountryTaxRule {
 
 export type ProductTaxesMap = Record<PricingCountry, CountryTaxRule>;
 
+export interface ProductRatingSummary {
+  averageRating: number;
+  totalReviews: number;
+  distribution?: Record<"5" | "4" | "3" | "2" | "1", number>;
+}
+
 export interface VariantMarketPrice {
   currency: PricingCurrency;
   price: number;
@@ -138,6 +144,7 @@ export interface ProductListItem {
   priceSummary: ProductPriceSummary;
   totalStock: number;
   hasLowStock: boolean;
+  ratingSummary?: ProductRatingSummary;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -166,6 +173,7 @@ export interface ProductDetail {
   isBestSeller: boolean;
   seoTitle: string | null;
   seoDescription: string | null;
+  ratingSummary?: ProductRatingSummary;
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;

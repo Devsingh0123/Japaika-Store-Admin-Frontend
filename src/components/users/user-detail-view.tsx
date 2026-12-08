@@ -17,6 +17,7 @@ import {
   Phone,
   ShieldCheck,
   ShoppingBag,
+  Star,
   User as UserIcon,
   DollarSign,
 } from "lucide-react";
@@ -173,6 +174,7 @@ export function UserDetailView({ userId }: { userId: string }) {
   const canUpdate = hasPermission("users:update");
   const canBlock = hasPermission("users:block");
   const canReadOrders = hasPermission("orders:read");
+  const canReadReviews = hasPermission("reviews:read");
 
   const [activeTab, setActiveTab] = useState<UserDetailTab>("overview");
   const [orderStatusFilter, setOrderStatusFilter] = useState<"" | OrderStatus>(
@@ -286,6 +288,19 @@ export function UserDetailView({ userId }: { userId: string }) {
                   aria-hidden="true"
                 />
                 View in Orders
+              </Link>
+            ) : null}
+
+            {canReadReviews ? (
+              <Link
+                href={`/reviews?userId=${encodeURIComponent(user.id)}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-[var(--shadow-xs)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Star
+                  className="size-4 text-brand"
+                  aria-hidden="true"
+                />
+                View reviews
               </Link>
             ) : null}
 
