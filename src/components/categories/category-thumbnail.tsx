@@ -26,11 +26,11 @@ export function CategoryThumbnail({
       )}
       title={
         mobileImageUrl && desktopImageUrl
-          ? "Mobile (1:1) & Desktop banner uploaded"
+          ? "Mobile (1:1) & Desktop (4:1) images uploaded"
           : mobileImageUrl
             ? "Mobile (1:1) image uploaded"
             : desktopImageUrl
-              ? "Desktop banner uploaded"
+              ? "Desktop (4:1) banner uploaded"
               : "No category images uploaded"
       }
     >
@@ -78,7 +78,7 @@ export function CategoryMediaStatusBadges({
           variant="muted"
           className="px-1.5 py-0 text-[0.625rem] font-medium"
         >
-          Banner Desktop
+          4:1 Desktop
         </Badge>
       ) : null}
     </div>

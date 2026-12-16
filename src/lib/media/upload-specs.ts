@@ -39,8 +39,8 @@ export const UPLOAD_SPECS = {
     note: "Shown on homepage category cards and mobile category pages.",
   },
   categoryDesktopImage: {
-    recommendedDimensions: "1600 × 600 px",
-    aspectRatio: "8:3 wide landscape banner",
+    recommendedDimensions: "1920 × 480 px",
+    aspectRatio: "4:1 wide landscape banner",
     formats: "JPEG, PNG, WebP, AVIF",
     maxSize: "5 MB",
     note: "Used as the full-width desktop category banner. Keep the main subject centered.",

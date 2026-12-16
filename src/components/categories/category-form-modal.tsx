@@ -499,12 +499,12 @@ function CategoryFormBody({
                 },
                 {
                   id: "category-desktop-image",
-                  label: "Desktop image (full-width category banner)",
+                  label: "Desktop image (4:1 wide banner)",
                   helperText:
                     "Used as the full-width banner on the desktop category page.",
                   previewAlt: "Desktop category banner preview",
-                  currentImageLabel: "Current desktop banner",
-                  previewClassName: "h-20 w-44",
+                  currentImageLabel: "Current desktop banner (4:1)",
+                  previewClassName: "aspect-[4/1] w-full sm:w-64",
                   guidelines: UPLOAD_SPECS.categoryDesktopImage,
                   slot: desktopSlot,
                 },
