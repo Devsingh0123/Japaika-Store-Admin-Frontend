@@ -40,11 +40,12 @@ import { countWordsFromPlainText, extractPlainTextFromHtml } from "@/lib/rich-te
 import { cn } from "@/lib/utils";
 
 const QUICK_SECTION_HEADINGS = [
-  "Product Overview",
-  "Spiritual Significance",
-  "Specifications & Sizing",
-  "Wearing & Energization",
-  "Care & Storage",
+  "Benefits",
+  "How to use?",
+  "Best day to wear",
+  "Product Specification",
+  "Care Instructions",
+  "Disclaimer",
 ] as const;
 
 interface ProductSectionsSectionProps {
@@ -132,8 +133,8 @@ export function ProductSectionsSection({
           </div>
           <CardDescription>
             Add unlimited rich-text sections shown on the product page (such as
-            overview, significance, wearing guide, care, or specification
-            tables). Reorder anytime.
+            benefits, how to use, product specification, care instructions, or
+            disclaimer). Reorder anytime.
           </CardDescription>
         </div>
 
@@ -355,7 +356,7 @@ export function ProductSectionsSection({
                           id={`product-section-${index}-heading`}
                           disabled={!canEdit}
                           maxLength={MAX_PRODUCT_SECTION_HEADING_LENGTH}
-                          placeholder="e.g. Spiritual Significance, Material Specs, or Care Guide"
+                          placeholder="e.g. Benefits, How to use?, or Product Specification"
                           aria-invalid={Boolean(rowErrors?.heading)}
                           {...register(`sections.${index}.heading`)}
                         />
