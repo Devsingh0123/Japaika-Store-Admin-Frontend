@@ -34,13 +34,68 @@ import {
 import { ApiError } from "@/lib/api/error";
 import {
   categoryFormSchema,
-  validateCategoryImageFile,
   type CategoryFormValues,
 } from "@/lib/categories/schemas";
 import { applyApiValidationErrors, zodResolver } from "@/lib/forms/zod";
 import { slugifyText } from "@/lib/format";
-import { UPLOAD_SPECS } from "@/lib/media/upload-specs";
+import { UPLOAD_SPECS, validateImageFile } from "@/lib/media/upload-specs";
 import type { Category } from "@/types/category";
+
+function useCategoryImageSlot(existingUrl: string | null, subject: string) {
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [removeExisting, setRemoveExisting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl);
+      }
+    };
+  }, [localPreviewUrl]);
+
+  const selectFile = (file: File) => {
+    setError(null);
+    const validationMessage = validateImageFile(file, subject);
+    if (validationMessage) {
+      setError(validationMessage);
+      return;
+    }
+
+    setLocalPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+    setSelectedFile(file);
+    setRemoveExisting(false);
+  };
+
+  const removeImage = () => {
+    setError(null);
+    setSelectedFile(null);
+    setLocalPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    if (existingUrl) {
+      setRemoveExisting(true);
+    }
+  };
+
+  const previewUrl =
+    localPreviewUrl ?? (!removeExisting ? existingUrl ?? null : null);
+
+  return {
+    selectedFile,
+    previewUrl,
+    removeExisting,
+    error,
+    setError,
+    selectFile,
+    removeImage,
+  };
+}
 
 interface CategoryFormModalProps {
   open: boolean;
@@ -91,10 +146,14 @@ function CategoryFormBody({
 }: CategoryFormBodyProps) {
   const isEditing = category !== null;
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
-  const [removeExistingImage, setRemoveExistingImage] = useState(false);
-  const [imageError, setImageError] = useState<string | null>(null);
+  const mobileSlot = useCategoryImageSlot(
+    category?.mobileImageUrl ?? null,
+    "Mobile image"
+  );
+  const desktopSlot = useCategoryImageSlot(
+    category?.desktopImageUrl ?? null,
+    "Desktop image"
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [seoExpanded, setSeoExpanded] = useState(
     Boolean(category?.seoTitle || category?.seoDescription)
@@ -121,46 +180,10 @@ function CategoryFormBody({
   const seoDescriptionValue =
     useWatch({ control, name: "seoDescription" }) ?? "";
 
-  useEffect(() => {
-    return () => {
-      if (localPreviewUrl) {
-        URL.revokeObjectURL(localPreviewUrl);
-      }
-    };
-  }, [localPreviewUrl]);
-
-  const handleSelectFile = (file: File) => {
-    setImageError(null);
-
-    const validationMessage = validateCategoryImageFile(file);
-    if (validationMessage) {
-      setImageError(validationMessage);
-      return;
-    }
-
-    setLocalPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return URL.createObjectURL(file);
-    });
-    setSelectedFile(file);
-    setRemoveExistingImage(false);
-  };
-
-  const handleRemoveImage = () => {
-    setImageError(null);
-    setSelectedFile(null);
-    setLocalPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-    if (category?.imageUrl) {
-      setRemoveExistingImage(true);
-    }
-  };
-
   const onSubmit = async (values: CategoryFormValues) => {
     setFormError(null);
-    setImageError(null);
+    mobileSlot.setError(null);
+    desktopSlot.setError(null);
 
     const parsedSortOrder =
       values.sortOrder.trim() === "" ? 0 : Number(values.sortOrder.trim());
@@ -174,7 +197,8 @@ function CategoryFormBody({
       sortOrder: parsedSortOrder,
       seoTitle: values.seoTitle.trim() || null,
       seoDescription: values.seoDescription.trim() || null,
-      image: selectedFile,
+      mobileImage: mobileSlot.selectedFile,
+      desktopImage: desktopSlot.selectedFile,
     };
 
     try {
@@ -183,8 +207,14 @@ function CategoryFormBody({
           id: category.id,
           input: {
             ...commonFields,
-            removeImage:
-              !selectedFile && removeExistingImage ? true : undefined,
+            removeMobileImage:
+              !mobileSlot.selectedFile && mobileSlot.removeExisting
+                ? true
+                : undefined,
+            removeDesktopImage:
+              !desktopSlot.selectedFile && desktopSlot.removeExisting
+                ? true
+                : undefined,
           },
         });
       } else {
@@ -209,7 +239,14 @@ function CategoryFormBody({
           return;
         }
         if (error.code === "INVALID_IMAGE_FILE") {
-          setImageError(error.message);
+          const messageLower = error.message.toLowerCase();
+          if (messageLower.includes("desktop")) {
+            desktopSlot.setError(error.message);
+          } else if (messageLower.includes("mobile")) {
+            mobileSlot.setError(error.message);
+          } else {
+            setFormError(error.message);
+          }
           return;
         }
         if (applyApiValidationErrors(error, setError)) {
@@ -229,10 +266,6 @@ function CategoryFormBody({
   const availableParents = (rootCategoriesQuery.data?.items ?? []).filter(
     (item) => item.id !== category?.id
   );
-
-  const previewUrl =
-    localPreviewUrl ??
-    (!removeExistingImage ? category?.imageUrl ?? null : null);
 
   const computedSlugPreview =
     slugValue.trim() || slugifyText(nameValue) || "category-slug";
@@ -440,21 +473,62 @@ function CategoryFormBody({
             />
           </section>
 
-          <section className="space-y-3 border-t border-border pt-5">
-            <h3 className="text-xs font-semibold text-foreground">
-              Category image
-            </h3>
-            <ImageUploadField
-              id="category-image"
-              previewUrl={previewUrl}
-              fileName={selectedFile?.name ?? null}
-              fileSizeBytes={selectedFile?.size ?? null}
-              guidelines={UPLOAD_SPECS.categoryImage}
-              error={imageError}
-              disabled={pending}
-              onSelectFile={handleSelectFile}
-              onRemoveImage={handleRemoveImage}
-            />
+          <section className="space-y-4 border-t border-border pt-5">
+            <div className="space-y-0.5">
+              <h3 className="text-xs font-semibold text-foreground">
+                Category images (optional)
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Upload independent mobile and desktop artwork for this category
+                or subcategory.
+              </p>
+            </div>
+
+            {(
+              [
+                {
+                  id: "category-mobile-image",
+                  label: "Mobile image (1:1 square)",
+                  helperText:
+                    "Used on homepage category cards and mobile category pages.",
+                  previewAlt: "Mobile category image preview",
+                  currentImageLabel: "Current mobile image (1:1)",
+                  previewClassName: "size-22",
+                  guidelines: UPLOAD_SPECS.categoryMobileImage,
+                  slot: mobileSlot,
+                },
+                {
+                  id: "category-desktop-image",
+                  label: "Desktop image (full-width category banner)",
+                  helperText:
+                    "Used as the full-width banner on the desktop category page.",
+                  previewAlt: "Desktop category banner preview",
+                  currentImageLabel: "Current desktop banner",
+                  previewClassName: "h-20 w-44",
+                  guidelines: UPLOAD_SPECS.categoryDesktopImage,
+                  slot: desktopSlot,
+                },
+              ] as const
+            ).map((cfg) => (
+              <div key={cfg.id} className="space-y-1.5">
+                <Label htmlFor={cfg.id}>{cfg.label}</Label>
+                <ImageUploadField
+                  id={cfg.id}
+                  previewUrl={cfg.slot.previewUrl}
+                  fileName={cfg.slot.selectedFile?.name ?? null}
+                  fileSizeBytes={cfg.slot.selectedFile?.size ?? null}
+                  previewAlt={cfg.previewAlt}
+                  currentImageLabel={cfg.currentImageLabel}
+                  previewClassName={cfg.previewClassName}
+                  helperText={cfg.helperText}
+                  guidelines={cfg.guidelines}
+                  error={cfg.slot.error}
+                  disabled={pending}
+                  onSelectFile={cfg.slot.selectFile}
+                  onRemoveImage={cfg.slot.removeImage}
+                />
+              </div>
+            ))}
           </section>
 
           <section className="border-t border-border pt-5">

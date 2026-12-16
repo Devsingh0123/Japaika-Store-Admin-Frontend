@@ -39,11 +39,20 @@ function buildCategoryFormData(
   if (input.seoDescription !== undefined) {
     formData.append("seoDescription", input.seoDescription ?? "");
   }
-  if ("removeImage" in input && input.removeImage !== undefined) {
-    formData.append("removeImage", String(input.removeImage));
+  if ("removeMobileImage" in input && input.removeMobileImage !== undefined) {
+    formData.append("removeMobileImage", String(input.removeMobileImage));
   }
-  if (input.image) {
-    formData.append("image", input.image);
+  if (
+    "removeDesktopImage" in input &&
+    input.removeDesktopImage !== undefined
+  ) {
+    formData.append("removeDesktopImage", String(input.removeDesktopImage));
+  }
+  if (input.mobileImage) {
+    formData.append("mobileImage", input.mobileImage);
+  }
+  if (input.desktopImage) {
+    formData.append("desktopImage", input.desktopImage);
   }
 
   return formData;
@@ -79,7 +88,7 @@ export async function listCategories(
 export async function createCategory(
   input: CreateCategoryInput
 ): Promise<Category> {
-  if (input.image) {
+  if (input.mobileImage || input.desktopImage) {
     const formData = buildCategoryFormData(input);
     const response = await apiClient.post<ApiSuccessResponse<CategoryItemData>>(
       "/categories",
@@ -113,7 +122,7 @@ export async function updateCategory(
   id: string,
   input: UpdateCategoryInput
 ): Promise<Category> {
-  if (input.image) {
+  if (input.mobileImage || input.desktopImage) {
     const formData = buildCategoryFormData(input);
     const response = await apiClient.patch<
       ApiSuccessResponse<CategoryItemData>
@@ -134,7 +143,12 @@ export async function updateCategory(
   if (input.seoDescription !== undefined) {
     payload.seoDescription = input.seoDescription;
   }
-  if (input.removeImage !== undefined) payload.removeImage = input.removeImage;
+  if (input.removeMobileImage !== undefined) {
+    payload.removeMobileImage = input.removeMobileImage;
+  }
+  if (input.removeDesktopImage !== undefined) {
+    payload.removeDesktopImage = input.removeDesktopImage;
+  }
 
   const response = await apiClient.patch<ApiSuccessResponse<CategoryItemData>>(
     `/categories/${id}`,

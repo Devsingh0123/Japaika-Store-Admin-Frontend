@@ -60,7 +60,7 @@ export function DeleteCategoryDialog({
       open={category !== null}
       onOpenChange={handleOpenChange}
       title={`Delete "${category?.name ?? ""}"?`}
-      description="This soft-deletes the category from active administration and removes its uploaded category image. Top-level categories with existing subcategories cannot be deleted."
+      description="This soft-deletes the category from active administration and removes its uploaded mobile and desktop images. Top-level categories with existing subcategories cannot be deleted."
       confirmLabel="Delete category"
       pendingLabel="Deleting..."
       variant="destructive"

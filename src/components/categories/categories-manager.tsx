@@ -16,7 +16,10 @@ import { AccessDenied } from "@/components/auth/access-denied";
 import { RoleGate } from "@/components/auth/role-gate";
 import { CategoryActionsMenu } from "@/components/categories/category-actions-menu";
 import { CategoryFormModal } from "@/components/categories/category-form-modal";
-import { CategoryThumbnail } from "@/components/categories/category-thumbnail";
+import {
+  CategoryMediaStatusBadges,
+  CategoryThumbnail,
+} from "@/components/categories/category-thumbnail";
 import { CategoryTreeView } from "@/components/categories/category-tree-view";
 import { DeleteCategoryDialog } from "@/components/categories/delete-category-dialog";
 import { EmptyState } from "@/components/common/empty-state";
@@ -417,7 +420,8 @@ export function CategoriesManager() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
                         <CategoryThumbnail
-                          imageUrl={category.imageUrl}
+                          mobileImageUrl={category.mobileImageUrl}
+                          desktopImageUrl={category.desktopImageUrl}
                           name={category.name}
                         />
                         <div className="min-w-0">
@@ -427,6 +431,10 @@ export function CategoriesManager() {
                           <p className="truncate font-mono text-xs text-muted-foreground">
                             /{category.slug}
                           </p>
+                          <CategoryMediaStatusBadges
+                            mobileImageUrl={category.mobileImageUrl}
+                            desktopImageUrl={category.desktopImageUrl}
+                          />
                         </div>
                       </div>
 
@@ -533,7 +541,8 @@ export function CategoriesManager() {
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
                             <CategoryThumbnail
-                              imageUrl={category.imageUrl}
+                              mobileImageUrl={category.mobileImageUrl}
+                              desktopImageUrl={category.desktopImageUrl}
                               name={category.name}
                             />
                             <div className="min-w-0">
@@ -543,6 +552,10 @@ export function CategoriesManager() {
                               <p className="truncate font-mono text-xs text-muted-foreground">
                                 /{category.slug}
                               </p>
+                              <CategoryMediaStatusBadges
+                                mobileImageUrl={category.mobileImageUrl}
+                                desktopImageUrl={category.desktopImageUrl}
+                              />
                             </div>
                           </div>
                         </td>

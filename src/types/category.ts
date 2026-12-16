@@ -13,8 +13,10 @@ export interface Category {
   name: string;
   slug: string;
   description: string | null;
-  imageUrl: string | null;
-  imagePublicId: string | null;
+  mobileImageUrl: string | null;
+  mobileImagePublicId: string | null;
+  desktopImageUrl: string | null;
+  desktopImagePublicId: string | null;
   isActive: boolean;
   sortOrder: number;
   seoTitle: string | null;
@@ -57,7 +59,8 @@ export interface CreateCategoryInput {
   sortOrder?: number;
   seoTitle?: string | null;
   seoDescription?: string | null;
-  image?: File | null;
+  mobileImage?: File | null;
+  desktopImage?: File | null;
 }
 
 export interface UpdateCategoryInput {
@@ -69,6 +72,8 @@ export interface UpdateCategoryInput {
   sortOrder?: number;
   seoTitle?: string | null;
   seoDescription?: string | null;
-  removeImage?: boolean;
-  image?: File | null;
+  removeMobileImage?: boolean;
+  removeDesktopImage?: boolean;
+  mobileImage?: File | null;
+  desktopImage?: File | null;
 }

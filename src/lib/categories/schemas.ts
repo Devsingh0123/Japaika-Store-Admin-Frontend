@@ -1,11 +1,4 @@
 import { z } from "zod";
-import {
-  ALLOWED_IMAGE_MIME_TYPES,
-  MAX_IMAGE_FILE_BYTES,
-} from "@/lib/media/upload-specs";
-
-export const ALLOWED_CATEGORY_IMAGE_TYPES = ALLOWED_IMAGE_MIME_TYPES;
-export const MAX_CATEGORY_IMAGE_BYTES = MAX_IMAGE_FILE_BYTES;
 
 export const categoryFormSchema = z.object({
   name: z
@@ -47,19 +40,3 @@ export const categoryFormSchema = z.object({
 });
 
 export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
-
-export function validateCategoryImageFile(file: File): string | null {
-  if (
-    !ALLOWED_CATEGORY_IMAGE_TYPES.includes(
-      file.type as (typeof ALLOWED_CATEGORY_IMAGE_TYPES)[number]
-    )
-  ) {
-    return "Image must be a JPEG, PNG, WebP, or AVIF file.";
-  }
-
-  if (file.size > MAX_CATEGORY_IMAGE_BYTES) {
-    return "Image size must not exceed 5 MB.";
-  }
-
-  return null;
-}

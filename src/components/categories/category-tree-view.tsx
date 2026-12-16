@@ -2,7 +2,10 @@
 
 import { CornerDownRight, FolderPlus } from "lucide-react";
 import { CategoryActionsMenu } from "@/components/categories/category-actions-menu";
-import { CategoryThumbnail } from "@/components/categories/category-thumbnail";
+import {
+  CategoryMediaStatusBadges,
+  CategoryThumbnail,
+} from "@/components/categories/category-thumbnail";
 import { StatusBadge } from "@/components/common/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,7 +47,8 @@ export function CategoryTreeView({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <CategoryThumbnail
-                  imageUrl={root.imageUrl}
+                  mobileImageUrl={root.mobileImageUrl}
+                  desktopImageUrl={root.desktopImageUrl}
                   name={root.name}
                   size="sm"
                 />
@@ -69,6 +73,10 @@ export function CategoryTreeView({
                   <p className="truncate font-mono text-xs text-muted-foreground">
                     /{root.slug}
                   </p>
+                  <CategoryMediaStatusBadges
+                    mobileImageUrl={root.mobileImageUrl}
+                    desktopImageUrl={root.desktopImageUrl}
+                  />
                 </div>
               </div>
 
@@ -140,7 +148,8 @@ export function CategoryTreeView({
                           aria-hidden="true"
                         />
                         <CategoryThumbnail
-                          imageUrl={sub.imageUrl}
+                          mobileImageUrl={sub.mobileImageUrl}
+                          desktopImageUrl={sub.desktopImageUrl}
                           name={sub.name}
                           size="sm"
                         />
@@ -151,6 +160,10 @@ export function CategoryTreeView({
                           <p className="truncate font-mono text-xs text-muted-foreground">
                             /{sub.slug}
                           </p>
+                          <CategoryMediaStatusBadges
+                            mobileImageUrl={sub.mobileImageUrl}
+                            desktopImageUrl={sub.desktopImageUrl}
+                          />
                         </div>
                       </div>
 
