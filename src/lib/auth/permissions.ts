@@ -72,7 +72,7 @@ export const DEFAULT_PERMISSION_MODULES: readonly PermissionModuleGroup[] = [
         key: "products:update",
         label: "Edit Products",
         description:
-          "Update product metadata, variants, regional pricing, and specifications.",
+          "Update product metadata, variants, regional pricing, and detail sections.",
         requires: ["products:read"],
       },
       {

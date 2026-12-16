@@ -3,6 +3,7 @@ import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_IMAGE_FILE_BYTES,
 } from "@/lib/media/upload-specs";
+import { extractPlainTextFromHtml } from "@/lib/rich-text";
 import type { PricingCountry, PricingCurrency } from "@/types/product";
 
 export const SUPPORTED_COUNTRIES = ["IN", "US"] as const;
@@ -40,6 +41,10 @@ export const SUPPORTED_MARKETS: Record<
 };
 
 export const MAX_TAX_LABEL_LENGTH = 32;
+export const MAX_PRODUCT_SECTION_ID_LENGTH = 64;
+export const MAX_PRODUCT_SECTION_HEADING_LENGTH = 120;
+export const MAX_PRODUCT_SECTION_CONTENT_LENGTH = 50000;
+export const RECOMMENDED_MAX_PRODUCT_SECTION_HTML_BYTES = 45000;
 
 export const MAX_PRODUCT_MEDIA = 10;
 export const MAX_PRODUCT_IMAGE_BYTES = MAX_IMAGE_FILE_BYTES; // 5 MB
@@ -116,17 +121,33 @@ function isNonNegativeInteger(value: string): boolean {
   return Number.isInteger(parsed) && parsed >= 0;
 }
 
-export const productSpecificationSchema = z.object({
-  key: z
+export const productSectionSchema = z.object({
+  id: z
     .string()
     .trim()
-    .min(1, "Attribute name is required.")
-    .max(80, "Attribute name must not exceed 80 characters."),
-  value: z
+    .max(
+      MAX_PRODUCT_SECTION_ID_LENGTH,
+      `Section id must not exceed ${MAX_PRODUCT_SECTION_ID_LENGTH} characters.`
+    )
+    .optional(),
+  heading: z
     .string()
     .trim()
-    .min(1, "Attribute value is required.")
-    .max(255, "Attribute value must not exceed 255 characters."),
+    .min(1, "Section heading is required.")
+    .max(
+      MAX_PRODUCT_SECTION_HEADING_LENGTH,
+      `Section heading must not exceed ${MAX_PRODUCT_SECTION_HEADING_LENGTH} characters.`
+    ),
+  content: z
+    .string()
+    .trim()
+    .max(
+      MAX_PRODUCT_SECTION_CONTENT_LENGTH,
+      `Section content must not exceed ${MAX_PRODUCT_SECTION_CONTENT_LENGTH.toLocaleString("en-IN")} characters.`
+    )
+    .refine((val) => extractPlainTextFromHtml(val).length > 0, {
+      message: "Section content cannot be empty.",
+    }),
 });
 
 export const productVariantOptionSchema = z.object({
@@ -264,25 +285,7 @@ export const productFormSchema = z
       .string()
       .trim()
       .max(500, "Short description must not exceed 500 characters."),
-    description: z
-      .string()
-      .trim()
-      .max(20000, "Description must not exceed 20,000 characters."),
-    traditionalSignificance: z
-      .string()
-      .trim()
-      .max(10000, "Traditional significance must not exceed 10,000 characters."),
-    wearingInstructions: z
-      .string()
-      .trim()
-      .max(10000, "Wearing instructions must not exceed 10,000 characters."),
-    careInstructions: z
-      .string()
-      .trim()
-      .max(10000, "Care instructions must not exceed 10,000 characters."),
-    specifications: z
-      .array(productSpecificationSchema)
-      .max(50, "Maximum 50 specifications allowed."),
+    sections: z.array(productSectionSchema),
     variantOptions: z
       .array(productVariantOptionSchema)
       .max(5, "Maximum 5 variant options allowed."),

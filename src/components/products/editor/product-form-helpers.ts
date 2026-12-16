@@ -154,11 +154,7 @@ export function getProductFormDefaultValues(
       productType: "simple",
       status: "draft",
       shortDescription: "",
-      description: "",
-      traditionalSignificance: "",
-      wearingInstructions: "",
-      careInstructions: "",
-      specifications: [],
+      sections: [],
       variantOptions: [],
       taxes: createDefaultTaxesForm(),
       hsnCode: "",
@@ -209,12 +205,12 @@ export function getProductFormDefaultValues(
     productType: product.productType,
     status: product.status,
     shortDescription: product.shortDescription ?? "",
-    description: product.description ?? "",
-    traditionalSignificance: product.traditionalSignificance ?? "",
-    wearingInstructions: product.wearingInstructions ?? "",
-    careInstructions: product.careInstructions ?? "",
-    specifications: Array.isArray(product.specifications)
-      ? product.specifications.map((s) => ({ key: s.key, value: s.value }))
+    sections: Array.isArray(product.sections)
+      ? product.sections.map((section) => ({
+          ...(section.id ? { id: section.id } : {}),
+          heading: section.heading ?? "",
+          content: section.content ?? "",
+        }))
       : [],
     variantOptions: Array.isArray(product.variantOptions)
       ? product.variantOptions.map((o) => ({
@@ -248,9 +244,11 @@ export function buildProductPayload(
 ): CreateProductPayload {
   const status = overrideStatus ?? values.status;
 
-  const cleanedSpecs = values.specifications
-    .map((s) => ({ key: s.key.trim(), value: s.value.trim() }))
-    .filter((s) => s.key.length > 0 && s.value.length > 0);
+  const cleanedSections = values.sections.map((section) => ({
+    ...(section.id?.trim() ? { id: section.id.trim() } : {}),
+    heading: section.heading.trim(),
+    content: section.content.trim(),
+  }));
 
   const cleanedVariantOptions =
     values.productType === "variant"
@@ -324,11 +322,7 @@ export function buildProductPayload(
     productType: values.productType,
     status,
     shortDescription: toNullableTrimmed(values.shortDescription),
-    description: toNullableTrimmed(values.description),
-    traditionalSignificance: toNullableTrimmed(values.traditionalSignificance),
-    wearingInstructions: toNullableTrimmed(values.wearingInstructions),
-    careInstructions: toNullableTrimmed(values.careInstructions),
-    specifications: cleanedSpecs,
+    sections: cleanedSections,
     variantOptions: cleanedVariantOptions,
     taxes: buildProductTaxesPayload(values.taxes),
     hsnCode: toNullableTrimmed(values.hsnCode),

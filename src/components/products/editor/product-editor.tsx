@@ -30,7 +30,7 @@ import {
   getProductFormDefaultValues,
 } from "@/components/products/editor/product-form-helpers";
 import { ProductMediaSection } from "@/components/products/editor/product-media-section";
-import { ProductSpecificationsSection } from "@/components/products/editor/product-specifications-section";
+import { ProductSectionsSection } from "@/components/products/editor/product-sections-section";
 import { ProductVariantsSection } from "@/components/products/editor/product-variants-section";
 import { ProductStatusBadge } from "@/components/products/product-status-badge";
 import { QuickStockModal } from "@/components/products/quick-stock-modal";
@@ -90,13 +90,6 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
     useState<File | null>(null);
   const [seoOpen, setSeoOpen] = useState(
     Boolean(product?.seoTitle || product?.seoDescription)
-  );
-  const [guidanceOpen, setGuidanceOpen] = useState(
-    Boolean(
-      product?.traditionalSignificance ||
-        product?.wearingInstructions ||
-        product?.careInstructions
-    )
   );
   const [submitBanner, setSubmitBanner] = useState<{
     title: string;
@@ -467,8 +460,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
               <div>
                 <CardTitle>General information</CardTitle>
                 <CardDescription>
-                  Core storefront identity, URL slug, and customer-facing
-                  descriptions.
+                  Core storefront identity, URL slug, and concise card summary.
                 </CardDescription>
               </div>
             </CardHeader>
@@ -526,21 +518,6 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
                   {...register("shortDescription")}
                 />
               </FormField>
-
-              <FormField
-                label="Full description"
-                htmlFor="product-description"
-                error={errors.description?.message}
-              >
-                <Textarea
-                  id="product-description"
-                  disabled={!canEdit}
-                  rows={5}
-                  placeholder="Detailed product overview, craftsmanship, sourcing, and usage notes..."
-                  aria-invalid={Boolean(errors.description)}
-                  {...register("description")}
-                />
-              </FormField>
             </CardContent>
           </Card>
 
@@ -568,93 +545,15 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
             canEdit={mode === "create" ? canCreate : canManageMedia}
           />
 
-          {/* 4. Specifications & Attributes */}
-          <ProductSpecificationsSection
+          {/* 4. Dynamic Product Detail Sections (TipTap Rich Text) */}
+          <ProductSectionsSection
             control={control}
             register={register}
             errors={errors}
             canEdit={canEdit}
           />
 
-          {/* 5. Spiritual, Wearing & Care Guidance (Collapsible) */}
-          <Card>
-            <CardHeader className="py-3.5">
-              <button
-                type="button"
-                onClick={() => setGuidanceOpen((prev) => !prev)}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-              >
-                <div>
-                  <CardTitle>Spiritual, wearing &amp; care guidance</CardTitle>
-                  <CardDescription>
-                    Optional traditional significance, wearing instructions, and
-                    care notes.
-                  </CardDescription>
-                </div>
-                {guidanceOpen ? (
-                  <ChevronDown
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <ChevronRight
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            </CardHeader>
-
-            {guidanceOpen ? (
-              <CardContent className="space-y-4">
-                <FormField
-                  label="Traditional significance"
-                  htmlFor="product-significance"
-                  error={errors.traditionalSignificance?.message}
-                >
-                  <Textarea
-                    id="product-significance"
-                    disabled={!canEdit}
-                    rows={3}
-                    placeholder="Traditional Vedic or spiritual background (optional)..."
-                    {...register("traditionalSignificance")}
-                  />
-                </FormField>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    label="Wearing instructions"
-                    htmlFor="product-wearing"
-                    error={errors.wearingInstructions?.message}
-                  >
-                    <Textarea
-                      id="product-wearing"
-                      disabled={!canEdit}
-                      rows={3}
-                      placeholder="Recommended day, energization, or wearing method..."
-                      {...register("wearingInstructions")}
-                    />
-                  </FormField>
-
-                  <FormField
-                    label="Care instructions"
-                    htmlFor="product-care"
-                    error={errors.careInstructions?.message}
-                  >
-                    <Textarea
-                      id="product-care"
-                      disabled={!canEdit}
-                      rows={3}
-                      placeholder="Cleaning, storage, and handling recommendations..."
-                      {...register("careInstructions")}
-                    />
-                  </FormField>
-                </div>
-              </CardContent>
-            ) : null}
-          </Card>
-
-          {/* 6. Authenticity Certificate */}
+          {/* 5. Authenticity Certificate */}
           <ProductCertificateSection
             mode={mode}
             productId={product?.id}

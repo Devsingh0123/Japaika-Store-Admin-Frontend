@@ -54,9 +54,10 @@ export type ProductPriceSummary = Partial<
   Record<PricingCountry, MarketPriceRange>
 >;
 
-export interface ProductSpecification {
-  key: string;
-  value: string;
+export interface ProductSection {
+  id?: string;
+  heading: string;
+  content: string;
 }
 
 export interface ProductVariantOption {
@@ -159,11 +160,7 @@ export interface ProductDetail {
   productType: ProductType;
   status: ProductStatus;
   shortDescription: string | null;
-  description: string | null;
-  traditionalSignificance: string | null;
-  wearingInstructions: string | null;
-  careInstructions: string | null;
-  specifications: ProductSpecification[];
+  sections: ProductSection[];
   variantOptions: ProductVariantOption[] | null;
   taxes: ProductTaxesMap;
   hsnCode: string | null;
@@ -250,11 +247,7 @@ export interface CreateProductPayload {
   productType: ProductType;
   status: ProductStatus;
   shortDescription?: string | null;
-  description?: string | null;
-  traditionalSignificance?: string | null;
-  wearingInstructions?: string | null;
-  careInstructions?: string | null;
-  specifications?: ProductSpecification[];
+  sections?: ProductSection[];
   variantOptions?: ProductVariantOption[] | null;
   taxes: ProductTaxesMap;
   hsnCode?: string | null;

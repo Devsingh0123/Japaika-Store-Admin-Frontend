@@ -53,7 +53,7 @@ const ACCESS_DIRECTORY: readonly {
     key: "products",
     label: "Products & Variants",
     description:
-      "Manage simple and variant products, regional INR/USD pricing, media, certificates, and specifications.",
+      "Manage simple and variant products, regional INR/USD pricing, media, certificates, and detail sections.",
     href: "/products",
   },
   {
