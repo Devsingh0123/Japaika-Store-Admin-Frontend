@@ -14,7 +14,6 @@ import {
   downloadBlobFile,
   fetchOrderInvoicePdf,
   getOrderById,
-  getOrderInvoice,
   getOrderSummary,
   listOrders,
   openBlobInNewTab,
@@ -69,14 +68,6 @@ export function useOrderDetailQuery(idOrNumber: string, enabled = true) {
   });
 }
 
-export function useOrderInvoiceQuery(idOrNumber: string, enabled = false) {
-  return useQuery({
-    queryKey: [...ORDERS_QUERY_KEY, "invoice", idOrNumber],
-    queryFn: () => getOrderInvoice(idOrNumber),
-    enabled: Boolean(idOrNumber) && enabled,
-  });
-}
-
 export function useOrderInvoicePdfMutation() {
   const queryClient = useQueryClient();
 
@@ -85,22 +76,31 @@ export function useOrderInvoicePdfMutation() {
       orderId,
       disposition = "attachment",
       fallbackFilename,
+      targetWindow,
     }: {
       orderId: string;
       disposition?: "attachment" | "inline";
       fallbackFilename?: string;
+      targetWindow?: Window | null;
     }) => {
-      const result = await fetchOrderInvoicePdf(
-        orderId,
-        disposition,
-        fallbackFilename
-      );
-      if (disposition === "inline") {
-        openBlobInNewTab(result.blob);
-      } else {
-        downloadBlobFile(result.blob, result.filename);
+      try {
+        const result = await fetchOrderInvoicePdf(
+          orderId,
+          disposition,
+          fallbackFilename
+        );
+        if (disposition === "inline") {
+          openBlobInNewTab(result.blob, targetWindow);
+        } else {
+          downloadBlobFile(result.blob, result.filename);
+        }
+        return { ...result, disposition };
+      } catch (error: unknown) {
+        if (targetWindow && !targetWindow.closed) {
+          targetWindow.close();
+        }
+        throw error;
       }
-      return { ...result, disposition };
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });

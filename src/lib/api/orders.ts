@@ -5,8 +5,6 @@ import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 import type {
   CancelOrderInput,
   OrderDetail,
-  OrderInvoice,
-  OrderInvoiceData,
   OrderItemData,
   OrderListData,
   OrderListQuery,
@@ -136,15 +134,6 @@ export async function refundOrder(
   return response.data.data;
 }
 
-export async function getOrderInvoice(
-  idOrNumber: string
-): Promise<OrderInvoice> {
-  const response = await apiClient.get<ApiSuccessResponse<OrderInvoiceData>>(
-    `/orders/${encodeURIComponent(idOrNumber)}/invoice`
-  );
-  return response.data.data.invoice;
-}
-
 function extractFilenameFromDisposition(
   headerValue: string | undefined,
   fallbackBase: string
@@ -252,8 +241,19 @@ export function downloadBlobFile(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-export function openBlobInNewTab(blob: Blob): void {
+export function openBlobInNewTab(
+  blob: Blob,
+  targetWindow?: Window | null
+): void {
   const objectUrl = URL.createObjectURL(blob);
+
+  if (targetWindow && !targetWindow.closed) {
+    targetWindow.opener = null;
+    targetWindow.location.href = objectUrl;
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    return;
+  }
+
   const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
   if (!opened) {
     downloadBlobFile(blob, "invoice.pdf");

@@ -35,7 +35,6 @@ import {
 import { AdvanceStatusModal } from "@/components/orders/modals/advance-status-modal";
 import { CancelOrderModal } from "@/components/orders/modals/cancel-order-modal";
 import { EditTrackingModal } from "@/components/orders/modals/edit-tracking-modal";
-import { InvoicePreviewModal } from "@/components/orders/modals/invoice-preview-modal";
 import { RefundOrderModal } from "@/components/orders/modals/refund-order-modal";
 import { UpdatePaymentModal } from "@/components/orders/modals/update-payment-modal";
 import { Badge } from "@/components/ui/badge";
@@ -236,7 +235,34 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [refundModalOpen, setRefundModalOpen] = useState(false);
-  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+
+  const isOpeningPdf =
+    invoicePdfMutation.isPending &&
+    invoicePdfMutation.variables?.disposition === "inline";
+  const isDownloadingPdf =
+    invoicePdfMutation.isPending &&
+    invoicePdfMutation.variables?.disposition === "attachment";
+
+  const handleOpenInvoicePdf = (targetOrder: OrderDetail) => {
+    // Open synchronously inside the click gesture so popup blockers allow the PDF tab.
+    const previewWindow = window.open("", "_blank");
+    invoicePdfMutation.mutate({
+      orderId: targetOrder.id,
+      disposition: "inline",
+      fallbackFilename:
+        targetOrder.invoice?.invoiceNumber || targetOrder.orderNumber,
+      targetWindow: previewWindow,
+    });
+  };
+
+  const handleDownloadInvoicePdf = (targetOrder: OrderDetail) => {
+    invoicePdfMutation.mutate({
+      orderId: targetOrder.id,
+      disposition: "attachment",
+      fallbackFilename:
+        targetOrder.invoice?.invoiceNumber || targetOrder.orderNumber,
+    });
+  };
 
   if (!canRead) {
     return (
@@ -349,26 +375,27 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setInvoiceModalOpen(true)}
+                  disabled={invoicePdfMutation.isPending}
+                  onClick={() => handleOpenInvoicePdf(order)}
                 >
-                  <FileText className="size-3.5" aria-hidden="true" />
-                  Preview invoice
+                  {isOpeningPdf ? (
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  )}
+                  Open PDF
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={invoicePdfMutation.isPending}
-                  onClick={() =>
-                    invoicePdfMutation.mutate({
-                      orderId: order.id,
-                      disposition: "attachment",
-                      fallbackFilename:
-                        order.invoice?.invoiceNumber || order.orderNumber,
-                    })
-                  }
+                  onClick={() => handleDownloadInvoicePdf(order)}
                 >
-                  {invoicePdfMutation.isPending ? (
+                  {isDownloadingPdf ? (
                     <Loader2
                       className="size-3.5 animate-spin"
                       aria-hidden="true"
@@ -763,63 +790,44 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
               )}
 
               {canViewInvoicePermission && order.canViewInvoice ? (
-                <div className="flex flex-col gap-2 border-t border-border pt-3">
+                <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setInvoiceModalOpen(true)}
-                    className="w-full justify-center"
+                    disabled={invoicePdfMutation.isPending}
+                    onClick={() => handleOpenInvoicePdf(order)}
                   >
-                    <FileText className="size-3.5" aria-hidden="true" />
-                    Preview invoice
-                  </Button>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={invoicePdfMutation.isPending}
-                      onClick={() =>
-                        invoicePdfMutation.mutate({
-                          orderId: order.id,
-                          disposition: "inline",
-                          fallbackFilename:
-                            order.invoice?.invoiceNumber || order.orderNumber,
-                        })
-                      }
-                    >
+                    {isOpeningPdf ? (
+                      <Loader2
+                        className="size-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
                       <ExternalLink className="size-3.5" aria-hidden="true" />
-                      Open PDF
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={invoicePdfMutation.isPending}
-                      onClick={() =>
-                        invoicePdfMutation.mutate({
-                          orderId: order.id,
-                          disposition: "attachment",
-                          fallbackFilename:
-                            order.invoice?.invoiceNumber || order.orderNumber,
-                        })
-                      }
-                    >
-                      {invoicePdfMutation.isPending ? (
-                        <Loader2
-                          className="size-3.5 animate-spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Download className="size-3.5" aria-hidden="true" />
-                      )}
-                      Download
-                    </Button>
-                  </div>
+                    )}
+                    Open PDF
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={invoicePdfMutation.isPending}
+                    onClick={() => handleDownloadInvoicePdf(order)}
+                  >
+                    {isDownloadingPdf ? (
+                      <Loader2
+                        className="size-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Download className="size-3.5" aria-hidden="true" />
+                    )}
+                    Download PDF
+                  </Button>
                 </div>
               ) : !canViewInvoicePermission && order.canViewInvoice ? (
                 <p className="border-t border-border pt-3 text-muted-foreground">
-                  Invoice preview and PDF export require the{" "}
+                  Opening and downloading invoice PDFs require the{" "}
                   <code className="font-mono text-[0.7rem]">
                     orders:invoice:read
                   </code>{" "}
@@ -1106,13 +1114,6 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
         open={refundModalOpen}
         onOpenChange={setRefundModalOpen}
         order={order}
-      />
-
-      <InvoicePreviewModal
-        open={invoiceModalOpen}
-        onOpenChange={setInvoiceModalOpen}
-        orderId={order.id}
-        orderNumber={order.orderNumber}
       />
     </div>
   );
