@@ -40,6 +40,7 @@ import { countWordsFromPlainText, extractPlainTextFromHtml } from "@/lib/rich-te
 import { cn } from "@/lib/utils";
 
 const QUICK_SECTION_HEADINGS = [
+  "Description",
   "Benefits",
   "How to use?",
   "Best day to wear",
@@ -133,8 +134,8 @@ export function ProductSectionsSection({
           </div>
           <CardDescription>
             Add unlimited rich-text sections shown on the product page (such as
-            benefits, how to use, product specification, care instructions, or
-            disclaimer). Reorder anytime.
+            description, benefits, how to use, product specification, care
+            instructions, or disclaimer). Reorder anytime.
           </CardDescription>
         </div>
 

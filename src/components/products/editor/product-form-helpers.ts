@@ -150,7 +150,8 @@ export function getProductFormDefaultValues(
     return {
       name: "",
       slug: "",
-      categoryId: "",
+      categoryIds: [],
+      primaryCategoryId: null,
       productType: "simple",
       status: "draft",
       shortDescription: "",
@@ -198,10 +199,31 @@ export function getProductFormDefaultValues(
         }))
       : [createEmptyVariantRow({}, true)];
 
+  const initialCategoryIds = Array.from(
+    new Set(
+      product.categoryIds?.length
+        ? product.categoryIds
+        : product.categories?.length
+          ? product.categories.map((c) => c.id)
+          : product.category?.id
+            ? [product.category.id]
+            : []
+    )
+  );
+  const initialPrimaryCategoryId =
+    product.primaryCategoryId &&
+    initialCategoryIds.includes(product.primaryCategoryId)
+      ? product.primaryCategoryId
+      : product.categories?.find((c) => c.isPrimary)?.id ??
+        (product.category?.id && initialCategoryIds.includes(product.category.id)
+          ? product.category.id
+          : initialCategoryIds[0] ?? null);
+
   return {
     name: product.name,
     slug: product.slug,
-    categoryId: product.categoryId ?? "",
+    categoryIds: initialCategoryIds,
+    primaryCategoryId: initialPrimaryCategoryId,
     productType: product.productType,
     status: product.status,
     shortDescription: product.shortDescription ?? "",
@@ -316,9 +338,21 @@ export function buildProductPayload(
     });
   }
 
+  const uniqueCategoryIds = Array.from(
+    new Set(values.categoryIds.map((id) => id.trim()).filter(Boolean))
+  );
+  const resolvedPrimaryCategoryId =
+    uniqueCategoryIds.length === 0
+      ? null
+      : values.primaryCategoryId &&
+          uniqueCategoryIds.includes(values.primaryCategoryId)
+        ? values.primaryCategoryId
+        : uniqueCategoryIds[0];
+
   const payload: CreateProductPayload = {
     name: values.name.trim(),
-    categoryId: toNullableTrimmed(values.categoryId),
+    categoryIds: uniqueCategoryIds,
+    primaryCategoryId: resolvedPrimaryCategoryId,
     productType: values.productType,
     status,
     shortDescription: toNullableTrimmed(values.shortDescription),

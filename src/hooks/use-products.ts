@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { DASHBOARD_QUERY_KEY } from "@/hooks/use-dashboard";
 import { ApiError } from "@/lib/api/error";
 import {
   addProductMedia,
@@ -61,7 +62,9 @@ export function useCreateProductMutation() {
   return useMutation({
     mutationFn: (input: CreateProductInput) => createProduct(input),
     onSuccess: (product) => {
+      queryClient.setQueryData(productDetailQueryKey(product.id), product);
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(
         product.status === "active"
           ? `Published "${product.name}"`
@@ -85,6 +88,7 @@ export function useUpdateProductMutation() {
     onSuccess: (product) => {
       queryClient.setQueryData(productDetailQueryKey(product.id), product);
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(`Saved changes to "${product.name}"`);
     },
   });
@@ -99,6 +103,7 @@ export function useUpdateProductStatusMutation() {
     onSuccess: (product) => {
       queryClient.setQueryData(productDetailQueryKey(product.id), product);
       queryClient.invalidateQueries({ queryKey: PRODUCTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       const actionLabel =
         product.status === "active"
           ? "Published"
@@ -152,6 +157,7 @@ export function useDeleteProductMutation() {
       queryClient.invalidateQueries({
         queryKey: [...PRODUCTS_QUERY_KEY, "list"],
       });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success("Product deleted");
     },
     onError: (error: unknown) => {

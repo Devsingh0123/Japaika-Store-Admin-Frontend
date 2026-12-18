@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { PageHeader } from "@/components/common/page-header";
 import { PaginationBar } from "@/components/common/pagination-bar";
+import { CategoryFilterSelect } from "@/components/products/category-picker";
 import { DeleteProductDialog } from "@/components/products/delete-product-dialog";
 import { ProductActionsMenu } from "@/components/products/product-actions-menu";
 import {
@@ -365,26 +366,15 @@ export function ProductsManager() {
               <option value="archived">Archived</option>
             </Select>
 
-            <Select
-              aria-label="Filter by category"
+            <CategoryFilterSelect
+              roots={categoriesTreeQuery.data?.items ?? []}
               value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value);
+              disabled={!canReadCategories}
+              onChange={(nextCategoryId) => {
+                setCategoryFilter(nextCategoryId);
                 setPage(1);
               }}
-            >
-              <option value="">All categories</option>
-              {(categoriesTreeQuery.data?.items ?? []).map((root) => (
-                <optgroup key={root.id} label={root.name}>
-                  <option value={root.id}>{root.name} (All / Direct)</option>
-                  {(root.subcategories ?? []).map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      ↳ {sub.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </Select>
+            />
 
             <Select
               aria-label="Filter by stock status"
@@ -664,7 +654,7 @@ export function ProductsManager() {
                       Product
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      Category
+                      Primary category
                     </th>
                     <th scope="col" className="px-4 py-3">
                       Type

@@ -73,6 +73,12 @@ export interface ProductCategorySummary {
   isActive?: boolean;
 }
 
+export interface ProductAssignedCategory extends ProductCategorySummary {
+  parentId: string | null;
+  isActive: boolean;
+  isPrimary: boolean;
+}
+
 export interface ProductPrimaryImage {
   id: string;
   imageUrl: string;
@@ -153,8 +159,10 @@ export interface ProductListItem {
 
 export interface ProductDetail {
   id: string;
-  categoryId: string | null;
+  primaryCategoryId: string | null;
+  categoryIds: string[];
   category: ProductCategorySummary | null;
+  categories: ProductAssignedCategory[];
   name: string;
   slug: string;
   productType: ProductType;
@@ -243,7 +251,8 @@ export interface ProductVariantInput {
 export interface CreateProductPayload {
   name: string;
   slug?: string;
-  categoryId?: string | null;
+  categoryIds?: string[];
+  primaryCategoryId?: string | null;
   productType: ProductType;
   status: ProductStatus;
   shortDescription?: string | null;

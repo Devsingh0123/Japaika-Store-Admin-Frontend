@@ -278,7 +278,12 @@ export const productFormSchema = z
       .refine((v) => v === "" || PRODUCT_SLUG_REGEX.test(v), {
         message: "Use lowercase letters, numbers, and single hyphens only.",
       }),
-    categoryId: z.string().trim(),
+    categoryIds: z
+      .array(z.string().trim().min(1))
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: "Duplicate category assignments are not allowed.",
+      }),
+    primaryCategoryId: z.string().trim().nullable(),
     productType: z.enum(["simple", "variant"]),
     status: z.enum(["draft", "active", "archived"]),
     shortDescription: z
@@ -350,6 +355,18 @@ export const productFormSchema = z
       .max(100, "Maximum 100 variants per product."),
   })
   .superRefine((data, ctx) => {
+    if (
+      data.categoryIds.length > 0 &&
+      (!data.primaryCategoryId ||
+        !data.categoryIds.includes(data.primaryCategoryId))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["primaryCategoryId"],
+        message: "Primary category must be one of the assigned categories.",
+      });
+    }
+
     if (data.productType === "variant") {
       const optionNames = data.variantOptions
         .map((o) => o.name.trim())

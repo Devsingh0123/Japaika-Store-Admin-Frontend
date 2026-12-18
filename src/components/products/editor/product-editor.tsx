@@ -20,10 +20,14 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { FormField } from "@/components/common/form-field";
 import { PageHeader } from "@/components/common/page-header";
 import { DeleteProductDialog } from "@/components/products/delete-product-dialog";
+import {
+  buildCategoryLookupMap,
+  CategoryMultiSelect,
+} from "@/components/products/category-picker";
 import { ProductCertificateSection } from "@/components/products/editor/product-certificate-section";
 import {
   buildProductPayload,
@@ -44,7 +48,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
@@ -66,6 +69,38 @@ import {
   type ProductFormValues,
 } from "@/lib/products/schemas";
 import type { ProductDetail, ProductStatus } from "@/types/product";
+
+function collectValidationMessages(
+  node: unknown,
+  seen: Set<string> = new Set(),
+  depth = 0
+): string[] {
+  if (!node || depth > 5 || seen.size >= 6) {
+    return Array.from(seen);
+  }
+
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      collectValidationMessages(item, seen, depth + 1);
+    }
+    return Array.from(seen);
+  }
+
+  if (typeof node === "object") {
+    const record = node as Record<string, unknown>;
+    if (typeof record.message === "string" && record.message.trim() !== "") {
+      seen.add(record.message.trim());
+    }
+    for (const [key, value] of Object.entries(record)) {
+      if (key === "ref" || key === "types") continue;
+      if (value && typeof value === "object") {
+        collectValidationMessages(value, seen, depth + 1);
+      }
+    }
+  }
+
+  return Array.from(seen);
+}
 
 interface ProductEditorProps {
   mode: "create" | "edit";
@@ -121,7 +156,9 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
 
   const watchedName = useWatch({ control, name: "name" }) ?? "";
   const watchedSlug = useWatch({ control, name: "slug" }) ?? "";
-  const watchedCategoryId = useWatch({ control, name: "categoryId" }) ?? "";
+  const watchedCategoryIds = useWatch({ control, name: "categoryIds" }) ?? [];
+  const watchedPrimaryCategoryId =
+    useWatch({ control, name: "primaryCategoryId" }) ?? null;
   const watchedProductType = useWatch({ control, name: "productType" });
   const watchedVariantOptions =
     useWatch({ control, name: "variantOptions" }) ?? [];
@@ -158,10 +195,22 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
       (opt) => opt.name.trim().length > 0 && opt.values.length > 0
     );
 
+  const categoryLookupMap = buildCategoryLookupMap(
+    categoriesTreeQuery.data?.items ?? [],
+    product?.categories ?? []
+  );
+  const hasActiveAssignedCategory = watchedCategoryIds.some(
+    (catId) => categoryLookupMap.get(catId)?.isActive === true
+  );
+  const hasOnlyInactiveCategories =
+    watchedCategoryIds.length > 0 &&
+    categoryLookupMap.size > 0 &&
+    !hasActiveAssignedCategory;
+
   const publishChecklist = [
     {
-      label: "Active category assigned",
-      ready: watchedCategoryId.trim().length > 0,
+      label: "At least 1 active category assigned",
+      ready: hasActiveAssignedCategory,
     },
     {
       label: "At least 1 product image",
@@ -220,6 +269,21 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleInvalidSubmit = (fieldErrors: FieldErrors<ProductFormValues>) => {
+    if (fieldErrors.seoTitle || fieldErrors.seoDescription) {
+      setSeoOpen(true);
+    }
+    const issues = collectValidationMessages(fieldErrors);
+    setSubmitBanner({
+      title: "Please fix the highlighted fields",
+      issues:
+        issues.length > 0
+          ? issues
+          : ["Review the required product fields below and try again."],
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const submitFormWithStatus = (
     targetStatus?: ProductStatus,
     actionKind: "draft" | "active" | "save" = "save"
@@ -233,12 +297,12 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
         const payload = buildProductPayload(values, targetStatus);
 
         if (mode === "create") {
-          const created = await createMutation.mutateAsync({
+          await createMutation.mutateAsync({
             payload,
             mediaFiles: queuedMediaFiles,
             certificateFile: queuedCertificateFile,
           });
-          router.push(`/products/${created.id}`);
+          router.push("/products");
         } else if (product) {
           await updateMutation.mutateAsync({
             id: product.id,
@@ -250,7 +314,7 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
       } finally {
         setPendingAction(null);
       }
-    });
+    }, handleInvalidSubmit);
 
   const handleQuickStatusTransition = async (nextStatus: ProductStatus) => {
     if (!canPublish || !product) return;
@@ -856,41 +920,43 @@ export function ProductEditor({ mode, product }: ProductEditorProps) {
 
             <CardContent className="space-y-4">
               <FormField
-                label="Category"
-                htmlFor="product-category"
-                hint="Optional for drafts; active category required to publish."
-                error={errors.categoryId?.message}
+                label="Categories"
+                htmlFor="product-categories"
+                hint="Assign one or more categories/subcategories and mark the primary category. Optional for drafts; at least 1 active category is required to publish."
+                error={
+                  errors.categoryIds?.message ??
+                  errors.primaryCategoryId?.message
+                }
               >
-                <Controller
-                  control={control}
-                  name="categoryId"
-                  render={({ field }) => (
-                    <Select
-                      id="product-category"
-                      disabled={!canEdit}
-                      aria-invalid={Boolean(errors.categoryId)}
-                      value={field.value}
-                      onChange={(e) => field.onChange(e.target.value)}
-                      onBlur={field.onBlur}
-                    >
-                      <option value="">Unassigned (Draft only)</option>
-                      {(categoriesTreeQuery.data?.items ?? []).map((root) => (
-                        <optgroup key={root.id} label={root.name}>
-                          <option value={root.id}>
-                            {root.name}
-                            {!root.isActive ? " (Inactive)" : ""}
-                          </option>
-                          {(root.subcategories ?? []).map((sub) => (
-                            <option key={sub.id} value={sub.id}>
-                              ↳ {sub.name}
-                              {!sub.isActive ? " (Inactive)" : ""}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </Select>
+                <CategoryMultiSelect
+                  id="product-categories"
+                  roots={categoriesTreeQuery.data?.items ?? []}
+                  fallbackAssigned={product?.categories ?? []}
+                  categoryIds={watchedCategoryIds}
+                  primaryCategoryId={watchedPrimaryCategoryId}
+                  disabled={!canEdit}
+                  isLoading={categoriesTreeQuery.isPending}
+                  hasCategoriesReadPermission={canReadCategories}
+                  hasError={Boolean(
+                    errors.categoryIds || errors.primaryCategoryId
                   )}
+                  onChange={({ categoryIds, primaryCategoryId }) => {
+                    setValue("categoryIds", categoryIds, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                    setValue("primaryCategoryId", primaryCategoryId, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                  }}
                 />
+                {hasOnlyInactiveCategories ? (
+                  <p className="mt-1.5 text-xs font-medium text-warning">
+                    All assigned categories are inactive. Assign at least one
+                    active category before publishing.
+                  </p>
+                ) : null}
               </FormField>
 
               <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/25 px-3.5 py-2.5">
