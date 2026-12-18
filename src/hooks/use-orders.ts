@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { DASHBOARD_QUERY_KEY } from "@/hooks/use-dashboard";
 import { ApiError } from "@/lib/api/error";
 import {
   cancelOrder,
@@ -130,6 +131,7 @@ export function useUpdateOrderStatusMutation() {
     }) => updateOrderStatus(id, input),
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(
         `Order ${order.orderNumber} marked as ${ORDER_STATUS_LABELS[order.status]}`
       );
@@ -150,6 +152,7 @@ export function useUpdateOrderTrackingMutation() {
     }) => updateOrderTracking(id, input),
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(`Updated tracking for ${order.orderNumber}`);
     },
   });
@@ -168,6 +171,7 @@ export function useUpdateOrderPaymentStatusMutation() {
     }) => updateOrderPaymentStatus(id, input),
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(
         `Payment marked as ${PAYMENT_STATUS_LABELS[order.paymentStatus]}`
       );
@@ -182,6 +186,7 @@ export function useSyncOrderPaymentMutation() {
     mutationFn: (id: string) => syncOrderPayment(id),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       if (result.synced) {
         toast.success(
           `Synced ${result.order.orderNumber} with Razorpay (${PAYMENT_STATUS_LABELS[result.order.paymentStatus]})`
@@ -210,6 +215,7 @@ export function useCancelOrderMutation() {
       cancelOrder(id, input),
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(`Cancelled order ${order.orderNumber}`);
     },
   });
@@ -223,6 +229,7 @@ export function useRefundOrderMutation() {
       refundOrder(id, input),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(
         `Refund processed for ${result.order.orderNumber} (${result.refund.mode})`
       );

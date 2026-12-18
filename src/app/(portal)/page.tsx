@@ -1,5 +1,5 @@
-import { AuthenticatedPortalHome } from "@/components/auth/authenticated-portal-home";
+import { DashboardView } from "@/components/dashboard/dashboard-view";
 
 export default function PortalHomePage() {
-  return <AuthenticatedPortalHome />;
+  return <DashboardView />;
 }

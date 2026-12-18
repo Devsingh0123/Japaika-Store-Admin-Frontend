@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { DASHBOARD_QUERY_KEY } from "@/hooks/use-dashboard";
 import { ApiError } from "@/lib/api/error";
 import {
   blockUser,
@@ -88,6 +89,7 @@ export function useBlockUserMutation() {
       blockUser(id, input),
     onSuccess: ({ user, revokedSessionsCount, invalidatedOtpsCount }) => {
       queryClient.invalidateQueries({ queryKey: USERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       const revocations: string[] = [];
       if (revokedSessionsCount > 0) {
         revocations.push(
@@ -128,6 +130,7 @@ export function useUnblockUserMutation() {
     }) => unblockUser(id, input),
     onSuccess: ({ user }) => {
       queryClient.invalidateQueries({ queryKey: USERS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEY });
       toast.success(`Unblocked ${user.fullName || user.email}.`);
     },
     onError: (error) => {

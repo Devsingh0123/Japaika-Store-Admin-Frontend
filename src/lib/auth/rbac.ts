@@ -204,26 +204,6 @@ export function hasAllPermissions(
   return permissions.every((key) => granted.has(key));
 }
 
-export function canAccessModule(
-  admin: Pick<AdminUser, "role" | "permissions" | "status"> | null | undefined,
-  moduleKey: AdminModuleKey
-): boolean {
-  if (!admin || admin.status !== "active") {
-    return false;
-  }
-  if (admin.role === "super_admin") {
-    return true;
-  }
-  const rule = MODULE_ACCESS_RULES[moduleKey];
-  if (rule.roles && !hasRole(admin, rule.roles)) {
-    return false;
-  }
-  if (rule.anyPermissions && !hasAnyPermission(admin, rule.anyPermissions)) {
-    return false;
-  }
-  return true;
-}
-
 /**
  * Validates post-login redirect paths to prevent open redirects or login loops.
  */
